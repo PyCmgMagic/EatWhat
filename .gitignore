@@ -48,6 +48,26 @@ Thumbs.db
 /frontend/output/
 /design-qa.md
 
+# Keep internal plans, design notes and validation reports in the working copy.
+/PRD.md
+/NOTES.md
+/CLONE_REPORT.md
+/frontend/README.md
+/design/README.md
+/prototype/README.md
+/prototype/design-system/README.md
+/prototype/design-system/components/*/README.md
+
+# Only publish the contracts used by the build, tests and API comparison scripts.
+/docs/*
+!/docs/EatWhat 业务服务 后端v2.openapi.json
+!/docs/EatWhat 业务服务 API.openapi.json
+!/docs/EatWhat 业务服务 APIv2.openapi.json
+!/docs/EatWhat 业务服务 APIv3.openapi.json
+!/docs/EatWhat 业务服务 APIv4.yaml
+!/docs/EatWhat 业务服务 APIv7.openapi.json
+!/docs/吃什么接口文档v2-openapi.yaml
+
 # Nested checkout of the standalone backend repository.
 /EatWhat_backend/
 /EatWhat-backend/
