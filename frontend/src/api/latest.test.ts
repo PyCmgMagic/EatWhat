@@ -39,7 +39,7 @@ describe("latest business contract", () => {
     expect(resultUncertain(failure)).toBe(true);
     expect(count).toBe(1);
   });
-  it("retains all filters, zero budgets and repeated tag IDs in service calls", async () => {
+  it("uses supported dish filters and server pagination for private collections", async () => {
     const calls: any[] = [];
     const api = createApi(async (path, options) => {
       calls.push({ path, ...options });
@@ -47,20 +47,20 @@ describe("latest business contract", () => {
     });
     await api.foods(undefined, 2, {
       keyword: "面",
-      minPrice: 0,
-      maxPrice: 18,
-      systemTagIds: [1, 2],
-      sort: "PRICE_ASC",
+      category: "staple",
+      sort: "MENU",
     });
-    await api.favorites(1, { myCustomTagIds: [7], category: "staple" });
+    await api.favorites(1);
+    await api.userFoods(21, 2);
     expect(calls[0].query).toMatchObject({
       restaurantId: undefined,
       page: 2,
-      minPrice: 0,
-      maxPrice: 18,
-      systemTagIds: [1, 2],
+      keyword: "面",
+      category: "staple",
+      sort: "MENU",
     });
-    expect(calls[1].query.myCustomTagIds).toEqual([7]);
+    expect(calls[1].query).toEqual({ page: 1, pageSize: 12 });
+    expect(calls[2].query).toEqual({ page: 2, pageSize: 12 });
   });
   it("uses the public phone flow and keeps state confirmation separate from a real session", async () => {
     const calls: any[] = [];

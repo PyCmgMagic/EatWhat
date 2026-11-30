@@ -334,6 +334,7 @@ export function Modal({
       )}
       <div ref={content} className="modal-pad">
         <button
+          type="button"
           className="modal-close"
           onClick={dismiss}
           disabled={!dismissible}

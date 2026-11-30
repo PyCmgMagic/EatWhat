@@ -1,6 +1,6 @@
 import { Select } from "../components/Select";
 import { SearchField } from "../components/SearchField";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Link,
   useSearchParams,
@@ -13,6 +13,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useApp } from "../app/state";
+import { useArea } from "../app/area";
 
 import {
   categories,
@@ -23,7 +24,7 @@ import {
   type Page,
 } from "../api/models";
 import {
-  budgetError,
+  normalizeCatalogParams,
   catalogFilters,
   changeCatalogMode,
 } from "./catalog-state";
@@ -39,12 +40,12 @@ import { FoodCover } from "../components/FoodCover";
 import { useContentMotion } from "../motion/hooks";
 import { ContentSkeleton } from "../components/LoadingSkeleton";
 import { AccessWelcome } from "../components/AccessWelcome";
-import { FavoritesEmpty, FavoritesFilters } from "./FavoritesControls";
+import { FavoritesEmpty } from "./FavoritesControls";
+import { foodCategories } from "../api/v2-vocab";
 import { ProfileCollectionsHeader } from "./ProfileSectionNav";
 import { ProfilePageHead } from "./ProfilePage";
 import SettingsPageHeader from "./SettingsPageHeader";
 import { useTask } from "../components/useTask";
-import { X } from "lucide-react";
 import {
   DishIllustration,
   type DishIllustrationName,
@@ -130,7 +131,8 @@ export function FoodManage({
   // Dishes are edited openly: any verified user may fix one. Only admins may
   // delete (backend v2 refuses everyone else).
   const canEdit =
-      !!user?.verified &&
+      !!user &&
+      (user.verified === true || user.role === "admin") &&
       !user.banned &&
       (anyone || user.id === food.accountId),
     canDelete = user?.role === "admin";
@@ -295,13 +297,21 @@ export function CatalogCard({
   );
 }
 export function Catalog({ favorites = false }: { favorites?: boolean }) {
-  const { api, session, user } = useApp(),
-    [params, setParams] = useSearchParams(),
-    mode = favorites ? "food" : params.get("type") === "shop" ? "shop" : "food",
-    page = Math.max(1, Number(params.get("page")) || 1),
-    filters = catalogFilters(params, mode),
-    tag = filters.myCustomTagIds?.[0],
-    invalid = budgetError(filters);
+  const { api, session } = useApp();
+  const [params, setParams] = useSearchParams();
+  const mode = favorites
+    ? "food"
+    : params.get("type") === "shop"
+      ? "shop"
+      : "food";
+  // Read supported state immediately, before replacing a historical URL.
+  const normalized = normalizeCatalogParams(params, mode, favorites);
+  const address = normalized.toString();
+  useEffect(() => {
+    if (params.toString() !== address) setParams(address, { replace: true });
+  }, [params, address, setParams]);
+  const page = Number(normalized.get("page")) || 1;
+  const filters = catalogFilters(normalized, mode);
   const q = useQuery<Page<Food> | Page<Restaurant>>({
     queryKey: [
       mode === "food" ? "foods" : "restaurants",
@@ -317,9 +327,9 @@ export function Catalog({ favorites = false }: { favorites?: boolean }) {
             page,
           })
         : favorites
-          ? api.favorites(page, filters)
+          ? api.favorites(page)
           : api.foods(undefined, page, filters),
-    enabled: (!favorites || !!session) && !invalid,
+    enabled: !favorites || !!session,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[0] ===
         (mode === "food" ? "foods" : "restaurants") &&
@@ -328,62 +338,34 @@ export function Catalog({ favorites = false }: { favorites?: boolean }) {
         ? keepPreviousData(previous)
         : undefined,
   });
-  const [tagPage, setTagPage] = useState(1),
-    tags = useQuery({
-      queryKey: ["my-tags", tagPage],
-      queryFn: () => api.myTags(tagPage),
-      enabled: !!user?.verified && favorites,
-    });
   const results = useRef<HTMLDivElement>(null);
-  // Wait for the response, so placeholders do not animate a second time.
   useContentMotion(
     results,
-    q.isPlaceholderData ? undefined : `${params.toString()}:${q.dataUpdatedAt}`,
+    q.isPlaceholderData ? undefined : address + ":" + q.dataUpdatedAt,
     page,
     "opacity",
   );
   function set(patch: Record<string, string | undefined>) {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(normalized);
     next.delete("page");
     for (const [key, val] of Object.entries(patch))
       val ? next.set(key, val) : next.delete(key);
     setParams(next);
   }
-  const filtered = !!(
-    filters.keyword ||
-    filters.category ||
-    filters.hubId ||
-    filters.minPrice != null ||
-    filters.maxPrice != null ||
-    tag
-  );
-  const [filterResetVersion, setFilterResetVersion] = useState(0);
-  // Sorting and pagination must not discard fields the user is still editing.
-  const favoritesFormKey = JSON.stringify([
-    mode,
-    filters.keyword,
-    filters.category,
-    filters.minPrice,
-    filters.maxPrice,
-    filters.hubId,
-    tag,
-    filterResetVersion,
-  ]);
   function resetFilters() {
-    setFilterResetVersion((version) => version + 1);
     setParams(
       mode === "shop"
         ? new URLSearchParams({ type: "shop" })
         : new URLSearchParams(),
     );
   }
-  const showTagFilter =
-    favorites &&
-    !!user?.verified &&
-    ((tags.data?.items?.length ?? 0) > 0 || !!tag || tags.isError);
   if (favorites && !session) return <AccessWelcome />;
   return (
-    <div className={`ew-feature${favorites ? " ew-favorites" : " ew-catalog"}`}>
+    <div
+      className={
+        favorites ? "ew-feature ew-favorites" : "ew-feature ew-catalog"
+      }
+    >
       {favorites ? (
         <ProfileCollectionsHeader />
       ) : (
@@ -409,7 +391,8 @@ export function Catalog({ favorites = false }: { favorites?: boolean }) {
             <button
               aria-pressed={mode === "food"}
               onClick={() =>
-                mode !== "food" && setParams(changeCatalogMode(params, "food"))
+                mode !== "food" &&
+                setParams(changeCatalogMode(normalized, "food"))
               }
             >
               搜菜品
@@ -417,120 +400,53 @@ export function Catalog({ favorites = false }: { favorites?: boolean }) {
             <button
               aria-pressed={mode === "shop"}
               onClick={() =>
-                mode !== "shop" && setParams(changeCatalogMode(params, "shop"))
+                mode !== "shop" &&
+                setParams(changeCatalogMode(normalized, "shop"))
               }
             >
               搜店铺
             </button>
           </nav>
+          {mode === "shop" && (
+            <RestaurantAreaFilter
+              hubId={filters.hubId}
+              apply={(hub) => set({ hub: hub == null ? undefined : String(hub) })}
+            />
+          )}
         </>
       )}
-      {favorites && (
-        <FavoritesFilters
-          key={favoritesFormKey}
-          mode="favorites"
-          filters={filters}
-          apply={set}
-          reset={resetFilters}
-        />
-      )}
       <div className={favorites ? "favorites-library-bar" : undefined}>
-        {showTagFilter && (
-          <div className="ew-tag-filter">
-            <button
-              aria-pressed={!tag}
-              onClick={() => {
-                set({ tag: undefined });
-              }}
-            >
-              全部收藏
-            </button>
-            {tags.data?.items?.map((t) => (
-              <button
-                key={t.id}
-                aria-pressed={tag === t.id}
-                onClick={() => {
-                  set({ tag: String(t.id) });
-                }}
-              >
-                {t.name}
-              </button>
-            ))}
-            {tagPage > 1 && (
-              <button onClick={() => setTagPage((p) => p - 1)}>
-                上一组标签
-              </button>
-            )}
-            {tags.data?.hasNext && (
-              <button onClick={() => setTagPage((p) => p + 1)}>
-                下一组标签
-              </button>
-            )}
-            {tags.isError && (
-              <button onClick={() => void tags.refetch()}>
-                标签加载失败，重试
-              </button>
-            )}
-            {filtered && (
-              <button
-                type="button"
-                className="favorites-clear-filters"
-                onClick={resetFilters}
-              >
-                <X size={13} aria-hidden="true" />
-                清除筛选
-              </button>
-            )}
-          </div>
-        )}
         <div className="ew-results-head">
           <b>
             {favorites && (
-              <span className="favorites-results-label">
-                {filtered ? "筛选结果" : "全部收藏"}
-              </span>
+              <span className="favorites-results-label">全部收藏</span>
             )}
-            {invalid
-              ? "请调整筛选条件"
-              : q.isPlaceholderData || q.isError || q.data?.totalItems == null
-                ? favorites
-                  ? ""
-                  : "查询结果"
-                : `${q.data.totalItems} ${mode === "food" ? "道菜" : "家店"}`}
-            {favorites && filtered && !showTagFilter && (
-              <button
-                type="button"
-                className="favorites-clear-inline"
-                onClick={resetFilters}
-              >
-                <X size={12} aria-hidden="true" />
-                清除筛选
-              </button>
-            )}
+            {q.isPlaceholderData || q.isError || q.data?.totalItems == null
+              ? favorites
+                ? ""
+                : "查询结果"
+              : `${q.data.totalItems} ${mode === "food" ? "道菜" : "家店"}`}
           </b>
-          {mode === "food" ? (
-            <div className="favorites-results-tools">
-              {q.isFetching && <span role="status">正在查询…</span>}
+          <div className="favorites-results-tools">
+            {q.isFetching && <span role="status">正在查询…</span>}
+            {!favorites && mode === "food" && (
               <Select
-                aria-label={favorites ? "收藏排序" : "搜索结果排序"}
-                value={filters.sort ?? (favorites ? "FAVORITED_AT" : "NEWEST")}
-                onChange={(event) => set({ sort: event.target.value })}
+                aria-label="菜品分类"
+                value={filters.category ?? ""}
+                onChange={(event) => set({ category: event.target.value })}
               >
-                {favorites && <option value="FAVORITED_AT">最近收藏</option>}
-                <option value="NEWEST">最新分享</option>
-                <option value="POPULAR">最多获赞</option>
-                <option value="PRICE_ASC">价格从低到高</option>
-                <option value="PRICE_DESC">价格从高到低</option>
+                <option value="">全部分类</option>
+                {foodCategories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
               </Select>
-            </div>
-          ) : (
-            <span>{q.isFetching ? "正在查询…" : ""}</span>
-          )}
+            )}
+          </div>
         </div>
       </div>
-      {invalid ? (
-        <FeatureState empty={invalid} />
-      ) : q.isPending || (q.isError && !q.data) ? (
+      {q.isPending || (q.isError && !q.data) ? (
         <FeatureState
           loading={q.isPending}
           kind={mode === "food" ? "cards" : "rows"}
@@ -539,10 +455,7 @@ export function Catalog({ favorites = false }: { favorites?: boolean }) {
         />
       ) : !q.data.items?.length ? (
         favorites ? (
-          <FavoritesEmpty
-            filtered={filtered || page > 1}
-            reset={resetFilters}
-          />
+          <FavoritesEmpty pastFirstPage={page > 1} reset={resetFilters} />
         ) : (
           <FeatureState
             illustration={mode === "food" ? "jiaozi" : undefined}
@@ -552,7 +465,7 @@ export function Catalog({ favorites = false }: { favorites?: boolean }) {
       ) : (
         <div
           ref={results}
-          className={`ew-results ${mode === "shop" ? "shops" : ""}`}
+          className={mode === "shop" ? "ew-results shops" : "ew-results"}
           aria-busy={q.isPlaceholderData}
         >
           {mode === "food"
@@ -578,19 +491,75 @@ export function Catalog({ favorites = false }: { favorites?: boolean }) {
               ))}
         </div>
       )}
-      {!invalid && !q.isError && (page > 1 || q.data?.hasNext) && (
+      {!q.isError && (page > 1 || q.data?.hasNext) && (
         <CatalogPager
           page={page}
           hasNext={q.data?.hasNext}
           busy={q.isFetching}
           onChange={(nextPage) => {
-            const p = new URLSearchParams(params);
-            p.set("page", String(nextPage));
-            setParams(p);
+            const next = new URLSearchParams(normalized);
+            if (nextPage === 1) next.delete("page");
+            else next.set("page", String(nextPage));
+            setParams(next);
           }}
         />
       )}
     </div>
+  );
+}
+
+function RestaurantAreaFilter({
+  hubId,
+  apply,
+}: {
+  hubId?: number;
+  apply: (hubId?: number) => void;
+}) {
+  const { area } = useArea();
+  const { openPanel } = useMobile();
+  const { api } = useApp();
+  const hub = useQuery({
+    queryKey: ["hubs", "detail", hubId],
+    queryFn: () => api.hubDetail(hubId!),
+    enabled: !!hubId && hubId !== area?.hubId,
+  });
+  const appliedName = hubId === area?.hubId ? area?.name : hub.data?.name;
+  return (
+    <form
+      className="ew-region-filter"
+      aria-label="店铺区域"
+      key={`${hubId}:${area?.hubId}`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const checked = new FormData(event.currentTarget).has("region");
+        apply(checked ? area?.hubId : undefined);
+      }}
+    >
+      <button type="button" onClick={() => openPanel("G-PanelPlace")}>
+        <Icon name="nearby" size={16} />
+        {area?.name ?? "选择区域"}
+      </button>
+      <label>
+        <input
+          type="checkbox"
+          name="region"
+          defaultChecked={!!hubId}
+          disabled={!area?.hubId}
+        />
+        仅所选区域
+      </label>
+      <button type="submit">应用区域</button>
+      {hubId && (
+        <>
+          <span role="status">
+            {appliedName ? `${appliedName}范围内` : "已限定区域"}
+          </span>
+          <button type="button" onClick={() => apply(undefined)}>
+            全部区域
+          </button>
+        </>
+      )}
+    </form>
   );
 }
 

@@ -57,6 +57,14 @@ beforeEach(() => {
 });
 
 describe("v2 bridge", () => {
+  it("preserves the backend menu order for public and admin dish lists", async () => {
+    const { transport, sent } = backend(() => ok({ items: [] }));
+    const api = createApi(transport);
+    await api.foods(9, 1, { keyword: "面", category: "staple", sort: "MENU" });
+    await api.adminFoods(9, 1, { sort: "MENU" });
+    expect(sent[0].query).toEqual({ restaurantId: 9, page: 1, pageSize: 12, keyword: "面", category: "主食", sort: "MENU" });
+    expect(sent[1].query).toEqual({ restaurantId: 9, page: 1, pageSize: 12, sort: "MENU" });
+  });
   it.each([true, false, undefined])(
     "preserves the phone registration signal (%s) and establishes a session",
     async (newUser) => {

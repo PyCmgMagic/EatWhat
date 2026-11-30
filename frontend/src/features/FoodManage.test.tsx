@@ -68,3 +68,8 @@ it("offers delete to admins only", async () => {
   user.current = { id: 9, verified: true, banned: false, role: "admin" };
   expect(await render(true)).toEqual(["编辑菜品", "删除"]);
 });
+
+it("lets administrators edit without student verification", async () => {
+  user.current = { id: 9, verified: false, banned: false, role: "admin" };
+  expect(await render(true)).toEqual(["编辑菜品", "删除"]);
+});

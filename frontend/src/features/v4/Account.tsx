@@ -1,6 +1,6 @@
 import { Select } from "../../components/Select";
 import { DesignIcon as Icon } from "../../mobile/ui";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Modal } from "../../components/ui";
 import "./confirm-dialog.css";
 import { Link } from "react-router-dom";
@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApp } from "../../app/state";
 import { useSendSignal } from "../useSendSignal";
 import { recoveryCommands } from "../../api/recovery";
-import { resultUncertain } from "../../api/client";
+import { ApiError, resultUncertain } from "../../api/client";
 import { saveDeletionKey } from "../../api/v2-bridge";
 import type { Schema } from "../../api/models";
 import type { PushCategory, PushCommand } from "../../api/v4-types";
@@ -183,6 +183,22 @@ export function MobileChange() {
     [cooldown, setCooldown] = useState({ old: 0, next: 0 }),
     task = useCommand(),
     send = useCommand();
+  const oldCodeInput = useRef<HTMLInputElement>(null);
+  const restoreOldCodeFocus = useRef(false);
+  const locked = task.busy || send.busy || task.uncertain || send.uncertain;
+  function restartVerification() {
+    setNewSent(false);
+    setOldSent(false);
+    setOldCode("");
+    setNewCode("");
+    restoreOldCodeFocus.current = true;
+  }
+  useEffect(() => {
+    if (!newSent && !locked && restoreOldCodeFocus.current) {
+      restoreOldCodeFocus.current = false;
+      oldCodeInput.current?.focus();
+    }
+  }, [newSent, locked]);
   useEffect(() => {
     const timer = setInterval(
       () =>
@@ -236,11 +252,21 @@ export function MobileChange() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (locked || !newSent) return;
               void task.run(
                 async () => {
                   if (!/^\d{6}$/.test(newCode))
                     throw new Error("请输入新手机号收到的 6 位验证码。");
-                  await app.api.mobileChangeCommit(mobile, newCode);
+                  try {
+                    await app.api.mobileChangeCommit(mobile, newCode);
+                  } catch (error) {
+                    if (
+                      error instanceof ApiError &&
+                      String(error.code) === "40002"
+                    )
+                      restartVerification();
+                    throw error;
+                  }
                 },
                 () => {
                   setDone(true);
@@ -252,19 +278,20 @@ export function MobileChange() {
           >
             <Field label={`原手机号 ${app.user?.phone ?? ""} 的验证码`}>
               <input
+                ref={oldCodeInput}
                 value={oldCode}
                 onChange={(e) => setOldCode(e.target.value)}
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={6}
-                disabled={newSent}
+                disabled={newSent || locked}
                 required
               />
             </Field>
             {!newSent && (
               <button
                 type="button"
-                disabled={send.busy || send.uncertain || cooldown.old > 0}
+                disabled={locked || cooldown.old > 0}
                 onClick={() =>
                   void send.run(
                     () => app.api.mobileChangeOldCode(sendSignal()),
@@ -290,22 +317,33 @@ export function MobileChange() {
                 value={mobile}
                 onChange={(e) => setMobile(e.target.value)}
                 maxLength={11}
-                disabled={newSent}
+                disabled={newSent || locked}
                 required
               />
             </Field>
             <button
               type="button"
-              disabled={
-                send.busy ||
-                send.uncertain ||
-                cooldown.next > 0 ||
-                !/^\d{6}$/.test(oldCode)
-              }
+              disabled={locked || cooldown.next > 0 || !/^\d{6}$/.test(oldCode)}
               onClick={() =>
                 void send.run(
-                  () =>
-                    app.api.mobileChangeNewCode(mobile, oldCode, sendSignal()),
+                  async () => {
+                    try {
+                      await app.api.mobileChangeNewCode(
+                        mobile,
+                        oldCode,
+                        sendSignal(),
+                      );
+                    } catch (error) {
+                      // Resending after the old-phone marker expires cannot reuse its consumed SMS code.
+                      if (
+                        newSent &&
+                        error instanceof ApiError &&
+                        ["30005", "40002"].includes(String(error.code))
+                      )
+                        restartVerification();
+                      throw error;
+                    }
+                  },
                   () => {
                     setNewSent(true);
                     setCooldown((c) => ({ ...c, next: 60 }));
@@ -329,14 +367,19 @@ export function MobileChange() {
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     maxLength={6}
+                    disabled={locked}
                     required
                   />
                 </Field>
-                <button
-                  className="primary"
-                  disabled={task.busy || task.uncertain}
-                >
+                <button className="primary" disabled={locked}>
                   确认更换手机号
+                </button>
+                <button
+                  type="button"
+                  disabled={locked}
+                  onClick={restartVerification}
+                >
+                  重新验证原手机号
                 </button>
               </>
             )}

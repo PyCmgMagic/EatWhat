@@ -362,13 +362,9 @@ export function useDesignBridge(
     queryFn: () => api.restaurant(detail.data!.restaurantId!),
     enabled: browse && screen === "G-Dish" && !!detail.data?.restaurantId,
   });
-  const favoriteTag = screen === "G-TagDishes" ? m.tagId : undefined;
   const favorites = useQuery({
-    queryKey: ["foods", "favorites", page, favoriteTag],
-    queryFn: () =>
-      api.favorites(page, {
-        myCustomTagIds: favoriteTag ? [favoriteTag] : undefined,
-      }),
+    queryKey: ["foods", "favorites", page],
+    queryFn: () => api.favorites(page),
     enabled: active && screen === "G-TagDishes",
   });
   const myTags = useQuery({

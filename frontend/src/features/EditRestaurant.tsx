@@ -49,7 +49,7 @@ export function EditRestaurant() {
         </LoginLink>
       </FeaturePage>
     );
-  if (!user?.verified || user.banned)
+  if ((!user?.verified && user?.role !== "admin") || user?.banned)
     return (
       <FeaturePage title="修改店铺" back={back}>
         <FeatureState empty="完成学生认证后，可以修改店铺信息" />
@@ -92,7 +92,9 @@ function EditForm({
     nav = useNavigate(),
     cache = useQueryClient(),
     locked = useRef(false),
-    original = shopTraitsOf(shop as Restaurant & Partial<ShopTraits>),
+    // A background detail refresh must not turn untouched draft fields into edits.
+    baseline = useRef(shop).current,
+    original = shopTraitsOf(baseline as Restaurant & Partial<ShopTraits>),
     [name, setName] = useState(shop.name ?? ""),
     [address, setAddress] = useState(shop.address ?? ""),
     [description, setDescription] = useState(shop.description ?? ""),
@@ -101,14 +103,21 @@ function EditForm({
     [uncertain, setUncertain] = useState(false),
     // Errors are shown as toasts by useFeedbackState.
     [, setError] = useFeedbackState();
-  const traitsChanged = JSON.stringify(traits) !== JSON.stringify(original);
+  const traitsPatch: Partial<ShopTraits> = Object.fromEntries(
+    (Object.keys(original) as (keyof ShopTraits)[])
+      .filter(
+        (key) => JSON.stringify(traits[key]) !== JSON.stringify(original[key]),
+      )
+      .map((key) => [key, traits[key]]),
+  );
+  const traitsChanged = Object.keys(traitsPatch).length > 0;
   const descriptionChanged =
-    description.trim() !== (shop.description ?? "").trim();
+    description.trim() !== (baseline.description ?? "").trim();
   const descriptionTooLong =
     codePoints(description.trim()) > restaurantDescriptionLimit;
   const dirty =
-    name.trim() !== (shop.name ?? "").trim() ||
-    address.trim() !== (shop.address ?? "").trim() ||
+    name.trim() !== (baseline.name ?? "").trim() ||
+    address.trim() !== (baseline.address ?? "").trim() ||
     descriptionChanged ||
     traitsChanged;
   return (
@@ -132,8 +141,8 @@ function EditForm({
           if (!traits.mealTimes.length)
             throw new Error("请至少选择一个营业饭点。");
           await api.editRestaurant(shop.id!, {
-            ...restaurantEditBody(shop, { name, address }),
-            ...(traitsChanged ? traits : {}),
+            ...restaurantEditBody(baseline, { name, address }),
+            ...traitsPatch,
             ...(descriptionChanged ? { description: description.trim() } : {}),
           });
           await cache.invalidateQueries({ queryKey: ["restaurants"] });

@@ -65,7 +65,10 @@ export default function Restaurants() {
   const [params] = useSearchParams(),
     linked = params.get("keyword") ?? "";
   const { api } = useApp(),
-    [page, setPage] = useAdminState("restaurants.page", 1),
+    [page, setPage] = useAdminState(
+      linked ? "restaurants.page:" + linked : "restaurants.page",
+      1,
+    ),
     [keyword, setKeyword] = useAdminState(
       "restaurants.keyword:" + linked,
       linked,

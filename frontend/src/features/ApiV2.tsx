@@ -14,7 +14,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type MouseEvent,
 } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -27,7 +26,7 @@ import { ProfileEditLink } from "../app/profile-navigation";
 import { LoginLink } from "../app/auth-dialog";
 import { useTask } from "../components/useTask";
 import { errorMessage, unavailable } from "../api/client";
-import { categories, mediaUrl, money, parseId, type Food } from "../api/models";
+import { mediaUrl, money, parseId, type Food } from "../api/models";
 import { DesignIcon as Icon, ReactionIcon, useMobile } from "../mobile/ui";
 import { followLabel, peopleHref } from "./profile-people";
 import { CatalogCard, FeaturePage, FeatureState, FoodManage } from "./Catalog";
@@ -73,7 +72,6 @@ function Pages({
     </div>
   );
 }
-const userFoodDefaults = { keyword: "", category: "", sort: "NEWEST" };
 
 function ProfileFoodCard({
   food,
@@ -142,130 +140,16 @@ export function UserFoods({
   onExitManage?: () => void;
 }) {
   const compact = !!heading;
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const filtersId = useId(),
-    form = useRef<HTMLFormElement>(null);
   const { api, session } = useApp();
-  const [page, setPage] = useState(1),
-    [filters, setFilters] = useState(userFoodDefaults);
+  const [page, setPage] = useState(1);
   const q = useQuery({
-    queryKey: ["foods", "by-user", userId, filters, page],
-    queryFn: () => api.userFoods(userId, page, filters),
+    queryKey: ["foods", "by-user", userId, page],
+    queryFn: () => api.userFoods(userId, page),
     enabled: !!session,
     placeholderData: keepPreviousData,
   });
   if (!session)
     return <LoginLink to="/auth/password">登录后查看分享 →</LoginLink>;
-  function toggleFilters(event: MouseEvent<HTMLButtonElement>) {
-    const panel = form.current;
-    if (!toolsOpen && panel && !panel.getAnimations().length) {
-      const bounds = panel.parentElement!.getBoundingClientRect();
-      const button = event.currentTarget.getBoundingClientRect();
-      const x = event.detail ? event.clientX : button.left + button.width / 2;
-      const y = event.detail ? event.clientY : button.top + button.height / 2;
-      // The mobile shell can be zoomed. The clip uses local panel coordinates.
-      const scale = panel.offsetWidth / bounds.width;
-      const diameter = 8;
-      const height = panel.offsetHeight;
-      panel.style.transition = "none";
-      panel.style.setProperty(
-        "--filter-tap-x",
-        `${((x - bounds.left) / bounds.width) * 100}%`,
-      );
-      panel.style.setProperty("--filter-tap-y", `${(y - bounds.top) * scale - diameter / 2}px`);
-      panel.style.setProperty("--filter-seed-scale", String(diameter / height));
-      // Establish the new point before the open transition reads its start pose.
-      panel.getBoundingClientRect();
-      panel.style.removeProperty("transition");
-    }
-    setToolsOpen((open) => !open);
-  }
-
-  const filterForm = (
-    <form
-      ref={form}
-      id={filtersId}
-      className={compact ? "mobile-user-filters" : "ew-v2-filter"}
-      role="search"
-      aria-label="筛选食友分享"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        setFilters({
-          keyword: String(data.get("keyword") || "").trim(),
-          category: String(data.get("category") || ""),
-          sort: String(data.get("sort")),
-        });
-        setPage(1);
-      }}
-    >
-      {compact ? (
-        <div className="mobile-user-search">
-          <Icon name="search" size={20} />
-          <input
-            name="keyword"
-            type="search"
-            enterKeyHint="search"
-            aria-label="搜索食友分享"
-            placeholder="搜一道分享的菜"
-            maxLength={64}
-          />
-          <button type="submit">搜索</button>
-        </div>
-      ) : (
-        <input
-          name="keyword"
-          aria-label="搜索食友分享"
-          placeholder="在分享中搜一道菜"
-          maxLength={64}
-        />
-      )}
-      <Select
-        name="category"
-        aria-label="分享分类"
-        value={compact ? filters.category : undefined}
-        onChange={
-          compact
-            ? (event) => {
-                setFilters((current) => ({
-                  ...current,
-                  category: event.target.value,
-                }));
-                setPage(1);
-              }
-            : undefined
-        }
-      >
-        {categories.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.label}
-          </option>
-        ))}
-      </Select>
-      <Select
-        name="sort"
-        aria-label="分享排序"
-        value={compact ? filters.sort : undefined}
-        onChange={
-          compact
-            ? (event) => {
-                setFilters((current) => ({
-                  ...current,
-                  sort: event.target.value,
-                }));
-                setPage(1);
-              }
-            : undefined
-        }
-      >
-        <option value="NEWEST">最新分享</option>
-        <option value="POPULAR">最多获赞</option>
-        <option value="PRICE_ASC">价格从低到高</option>
-        <option value="PRICE_DESC">价格从高到低</option>
-      </Select>
-      {!compact && <button className="ew-button">筛选</button>}
-    </form>
-  );
   return (
     <div
       className={`ew-feature ew-v2-foods${compact ? " mobile-user-foods" : ""}`}
@@ -287,60 +171,8 @@ export function UserFoods({
               </button>
             )}
           </h2>
-          <button
-            type="button"
-            aria-label="搜索和筛选分享"
-            aria-expanded={toolsOpen}
-            aria-controls={filtersId}
-            onClick={toggleFilters}
-          >
-            <Icon name="search" size={20} />
-            <span>筛选</span>
-          </button>
         </header>
       )}
-      {compact ? (
-        <div
-          className="mobile-user-filter-reveal"
-          aria-hidden={!toolsOpen}
-          inert={!toolsOpen}
-        >
-          <div className="mobile-user-filter-clip">{filterForm}</div>
-        </div>
-      ) : (
-        filterForm
-      )}
-      {compact &&
-        (filters.keyword || filters.category || filters.sort !== "NEWEST") && (
-          <div className="mobile-user-applied-filters" role="status">
-            <span>
-              {[
-                filters.keyword && `“${filters.keyword}”`,
-                categories.find((c) => c.id === filters.category)?.label,
-                (
-                  {
-                    NEWEST: "最新分享",
-                    POPULAR: "最多获赞",
-                    PRICE_ASC: "价格从低到高",
-                    PRICE_DESC: "价格从高到低",
-                  } as Record<string, string>
-                )[filters.sort],
-              ]
-                .filter(Boolean)
-                .join(" / ")}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                form.current?.reset();
-                setFilters(userFoodDefaults);
-                setPage(1);
-              }}
-            >
-              重置
-            </button>
-          </div>
-        )}
       {q.isPending || (q.isError && !q.data) ? (
         <FeatureState
           loading={q.isPending}
@@ -359,7 +191,7 @@ export function UserFoods({
             </p>
           )}
           {!q.data?.items?.length ? (
-            <FeatureState illustration="yuntun" empty="还没有符合条件的分享" />
+            <FeatureState illustration="yuntun" empty="还没有分享的菜" />
           ) : (
             <div
               className={
@@ -866,10 +698,10 @@ export function MobileUserProfile() {
     queryFn: () => api.otherUser(id!),
     enabled: !!id,
   });
-  // Share the initial list's cache; searching never changes the profile's cover.
+  // Share the first page cache with the profile list.
   const shares = useQuery({
-    queryKey: ["foods", "by-user", id, userFoodDefaults, 1],
-    queryFn: () => api.userFoods(id!, 1, userFoodDefaults),
+    queryKey: ["foods", "by-user", id, 1],
+    queryFn: () => api.userFoods(id!, 1),
     enabled: !!id && !!session,
   });
   const cover = shares.data?.items?.find((food) =>

@@ -56,10 +56,19 @@ it("searches around the displayed GCJ point and returns usable GCJ POIs", async 
   expect(search).toHaveBeenCalledWith("云吞");
   callback(results());
   const [place] = await pending;
+  expect(place).toMatchObject({ id: "shop-1", poi: "shop-1" });
   expect(place.name).toBe("云吞店");
   expect(place.address).toBe("舜华路1号");
   expect(place.point.gcjLng).toBeCloseTo(center.gcjLng, 8);
   expect(place.point.gcjLat).toBeCloseTo(center.gcjLat, 8);
+});
+it("keeps synthetic result identities separate from actual POI identifiers", async () => {
+  const pending = searchMapPlaces("店铺");
+  await Promise.resolve();
+  callback(results([{ ...rows[0], uid: "" }]));
+  const [place] = await pending;
+  expect(place.id).toBeTruthy();
+  expect(place).not.toHaveProperty("poi");
 });
 it("skips blank searches and unusable results", async () => {
   await expect(searchMapPlaces("   ")).resolves.toEqual([]);

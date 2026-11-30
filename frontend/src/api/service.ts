@@ -57,15 +57,9 @@ export type AdminUserFilters = {
   banned?: boolean;
 };
 export type FoodFilters = {
-  hubId?: number;
   keyword?: string;
   category?: string;
-  minPrice?: number;
-  maxPrice?: number;
-  sort?: string;
-  systemTagIds?: number[];
-  myCustomTagIds?: number[];
-  myCustomTagNames?: string[];
+  sort?: "NEWEST" | "MENU";
 };
 export type RecommendFilters = {
   /** Omit to let the backend pick the slot by Beijing time. */
@@ -293,9 +287,9 @@ export function createApi(transport: Transport, captcha?: CaptchaRunner) {
         method: "POST",
         body,
       }),
-    userFoods: (userId: number, page = 1, filters?: FoodFilters) =>
+    userFoods: (userId: number, page = 1) =>
       data<Page<Food>>(`/foods/by-user/${userId}`, {
-        query: { page, pageSize: 12, ...filters },
+        query: { page, pageSize: 12 },
       }),
     clearHistory: (targetType?: "food" | "restaurant") =>
       request<void>("/history/browse", {
@@ -468,9 +462,9 @@ export function createApi(transport: Transport, captcha?: CaptchaRunner) {
       }),
     myFoods: (page = 1, foodId?: number) =>
       data<Page<Food>>("/foods/my", { query: { page, pageSize: 12, foodId } }),
-    favorites: (page = 1, filters?: FoodFilters) =>
+    favorites: (page = 1) =>
       data<Page<Food>>("/foods/favorites", {
-        query: { page, pageSize: 12, ...filters },
+        query: { page, pageSize: 12 },
       }),
     likedFoods: (page = 1) =>
       data<Page<Food>>("/foods/likes", {

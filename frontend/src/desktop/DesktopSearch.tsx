@@ -25,6 +25,8 @@ export default function DesktopSearch() {
     origin = useRef<DOMRect | null>(null),
     home = useRef<DOMRect | null>(null),
     returnAnimation = useRef<Animation | null>(null),
+    returnFocusPending = useRef(false),
+    restoringFocus = useRef(false),
     panelId = useId();
   const [query, setQuery] = useState(""),
     [kind, setKind] = useState<SearchKind>("food"),
@@ -36,6 +38,7 @@ export default function DesktopSearch() {
     setQuery(params.get("q") ?? "");
     setKind(params.get("type") === "shop" ? "shop" : "food");
     returnAnimation.current?.cancel();
+    returnFocusPending.current = false;
     setClosing(false);
     setOpen(false);
   }, [location.pathname, location.search]);
@@ -45,7 +48,10 @@ export default function DesktopSearch() {
           closeSearch();
       },
       escape = (event: KeyboardEvent) => {
-        if (event.key === "Escape" && open) closeSearch();
+        if (event.key === "Escape" && open) {
+          event.preventDefault();
+          closeSearch(true);
+        }
       };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", escape);
@@ -152,7 +158,17 @@ export default function DesktopSearch() {
     return () => animation.cancel();
   }, [open, closing]);
 
+  useLayoutEffect(() => {
+    if (open || closing || !returnFocusPending.current) return;
+    returnFocusPending.current = false;
+    restoringFocus.current = true;
+    const target = window.innerWidth > 1250 ? input.current : compact.current;
+    target?.focus({ preventScroll: true });
+    restoringFocus.current = false;
+  }, [open, closing]);
+
   function showSearch(source?: HTMLElement) {
+    returnFocusPending.current = false;
     if (closing) {
       origin.current = form.current?.getBoundingClientRect() ?? null;
       returnAnimation.current?.cancel();
@@ -169,7 +185,8 @@ export default function DesktopSearch() {
     setOpen(true);
   }
 
-  function closeSearch() {
+  function closeSearch(restoreFocus = false) {
+    returnFocusPending.current = restoreFocus;
     if (!open || closing) return;
     input.current?.blur();
     const element = form.current,
@@ -233,7 +250,7 @@ export default function DesktopSearch() {
             tabIndex={-1}
             className="pc-header-search-backdrop"
             aria-label="关闭搜索"
-            onClick={closeSearch}
+            onClick={() => closeSearch()}
           />
         )}
         <form
@@ -270,7 +287,10 @@ export default function DesktopSearch() {
             maxLength={64}
             placeholder="搜菜品或店名"
             value={query}
-            onFocus={() => showSearch()}
+            onFocus={() => {
+              if (!restoringFocus.current) showSearch();
+            }}
+            onClick={() => showSearch()}
             onChange={(event) => {
               setQuery(event.target.value);
               showSearch();
@@ -278,9 +298,15 @@ export default function DesktopSearch() {
             onKeyDown={(event) => {
               if (event.key === "ArrowDown") {
                 event.preventDefault();
-                root.current
-                  ?.querySelector<HTMLButtonElement>(".pc-search-suggestion")
-                  ?.focus();
+                const focusSuggestion = () =>
+                  root.current
+                    ?.querySelector<HTMLButtonElement>(".pc-search-suggestion")
+                    ?.focus();
+                if (open) focusSuggestion();
+                else {
+                  showSearch();
+                  requestAnimationFrame(focusSuggestion);
+                }
               }
             }}
           />

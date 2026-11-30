@@ -504,6 +504,9 @@ body.admin-mode #root {
   white-space: nowrap;
 }
 .admin-crumbs strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--ad-ink);
   font-weight: 600;
 }

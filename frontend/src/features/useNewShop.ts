@@ -160,6 +160,14 @@ export function useNewShop(rememberDraft = false) {
         "地址",
       );
       const point = requireShopLocation(draft.point);
+      const place = draft.choice.place;
+      // A renamed POI is still the same shop; a manually repicked location is not.
+      const poi =
+        place?.poi &&
+        place.point.gcjLng === point.gcjLng &&
+        place.point.gcjLat === point.gcjLat
+          ? place.poi
+          : undefined;
       const photo = draft.photo;
       let picture = photo?.key;
       if (photo && !picture) {
@@ -191,6 +199,7 @@ export function useNewShop(rememberDraft = false) {
             ? { description: draft.description.trim() }
             : {}),
           ...point,
+          ...(poi ? { POI: poi } : {}),
           ...(picture ? { pictureUrl: [picture] } : {}),
           hubId: area?.hubId,
           ...draft.traits,

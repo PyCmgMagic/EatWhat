@@ -530,7 +530,7 @@ function foodQuery(query: Query) {
   const q: Query = omit(query, ["restaurantId", "keyword", "page", "pageSize"]);
   if (typeof query.category === "string")
     q.category = toV2Category(query.category);
-  if (query.sort === "NEWEST") q.sort = "NEWEST";
+  if (query.sort === "NEWEST" || query.sort === "MENU") q.sort = query.sort;
   return q;
 }
 

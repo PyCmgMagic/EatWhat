@@ -1,9 +1,10 @@
 import { Select } from "../../components/Select";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useAdminState } from "../../app/admin-state";
 import { useApp } from "../../app/state";
+import type { FoodFilters } from "../../api/service";
 import { categories, money, type Food } from "../../api/models";
 import { FoodEditor } from "./FoodEditor";
 import { FoodOwnerTransfer } from "./FoodOwnerTransfer";
@@ -27,19 +28,33 @@ type Filters = {
 };
 const sorts = [
   ["NEWEST", "最新分享"],
-  ["POPULAR", "最多点赞"],
-  ["PRICE_ASC", "价格从低到高"],
-  ["PRICE_DESC", "价格从高到低"],
+  ["MENU", "菜单顺序"],
 ];
 
 export default function Foods() {
   const { api } = useApp(),
-    [filters, setFilters] = useAdminState<Filters>("foods.filters", {}),
-    [page, setPage] = useAdminState("foods.page", 1),
+    [savedFilters, setFilters] = useAdminState<Filters>("foods.filters", {}),
+    [savedPage, setPage] = useAdminState("foods.page", 1),
     [edit, setEdit] = useState<Food | null>(null),
     [transfer, setTransfer] = useState<Food | null>(null),
-    [remove, setRemove] = useState<Food | null>(null),
-    q = useQuery({
+    [remove, setRemove] = useState<Food | null>(null);
+  const retiredSort =
+    savedFilters.sort != null &&
+    !sorts.some(([id]) => id === savedFilters.sort);
+  const filters = {
+    ...savedFilters,
+    sort: (retiredSort
+      ? "NEWEST"
+      : (savedFilters.sort ?? "NEWEST")) as FoodFilters["sort"],
+  };
+  const page = retiredSort ? 1 : savedPage;
+  useEffect(() => {
+    if (retiredSort) {
+      setFilters({ ...savedFilters, sort: "NEWEST" });
+      setPage(1);
+    }
+  }, [retiredSort, savedFilters, setFilters, setPage]);
+  const q = useQuery({
       queryKey: ["foods", "admin", filters, page],
       queryFn: () =>
         api.adminFoods(filters.restaurantId, page, {

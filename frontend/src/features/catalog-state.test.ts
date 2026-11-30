@@ -1,55 +1,75 @@
 import { describe, expect, it } from "vitest";
 import {
-  budgetError,
   catalogFilters,
   changeCatalogMode,
+  normalizeCatalogParams,
 } from "./catalog-state";
 
-describe("catalog navigation filters", () => {
-  it("can search restaurants after an invalid dish budget, preserving keyword and area", () => {
-    const original = new URLSearchParams(
-      "q=云吞&hub=3&min=20&max=10&category=staple&sort=POPULAR&tag=101&page=4",
+describe("catalog server capabilities", () => {
+  it("removes historical favorites conditions and their old page", () => {
+    const next = normalizeCatalogParams(
+      new URLSearchParams(
+        "q=面&category=staple&min=0&max=20&hub=3&tag=101&sort=POPULAR&page=4",
+      ),
+      "food",
+      true,
     );
-    expect(budgetError(catalogFilters(original, "food"))).toBeTruthy();
-    const next = changeCatalogMode(original, "shop");
+    expect(next.toString()).toBe("");
+  });
+  it("preserves valid pagination when there are no retired filters", () => {
+    expect(
+      normalizeCatalogParams(
+        new URLSearchParams("page=2"),
+        "food",
+        true,
+      ).toString(),
+    ).toBe("page=2");
+    for (const page of ["-2", "NaN", "2.5", "Infinity", "1"])
+      expect(
+        normalizeCatalogParams(new URLSearchParams({ page }), "food", true).has(
+          "page",
+        ),
+      ).toBe(false);
+  });
+  it("keeps dish keyword/category and translates the old dessert category", () => {
+    const next = normalizeCatalogParams(
+      new URLSearchParams("q=甜品&category=dessert&sort=PRICE_ASC&page=4"),
+      "food",
+    );
+    expect(catalogFilters(next, "food")).toEqual({
+      keyword: "甜品",
+      category: "drink",
+    });
+    expect(next.has("page")).toBe(false);
+  });
+  it("keeps restaurant keyword and area when discarding dish-only conditions", () => {
+    const next = normalizeCatalogParams(
+      new URLSearchParams("type=shop&q=面馆&hub=3&min=-1&tag=101&page=3"),
+      "shop",
+    );
     expect(Object.fromEntries(next)).toEqual({
-      q: "云吞",
-      hub: "3",
       type: "shop",
+      q: "面馆",
+      hub: "3",
     });
-    expect(catalogFilters(next, "shop")).toEqual({ keyword: "云吞", hubId: 3 });
-    expect(budgetError(catalogFilters(next, "shop"))).toBeUndefined();
+    expect(catalogFilters(next, "shop")).toEqual({ keyword: "面馆", hubId: 3 });
   });
-
-  it("ignores inapplicable dish filters in directly opened restaurant links", () => {
-    const params = new URLSearchParams(
-      "type=shop&min=-2&max=NaN&tag=101&sort=POPULAR",
-    );
-    expect(catalogFilters(params, "shop")).toEqual({
-      keyword: undefined,
-      hubId: undefined,
-    });
-    expect(budgetError(catalogFilters(params, "shop"))).toBeUndefined();
-  });
-
-  it("a clean favorites URL always represents all tags", () => {
+  it("switches modes keeping the keyword, without carrying unsupported dish location filters", () => {
     expect(
-      catalogFilters(new URLSearchParams("tag=101"), "food").myCustomTagIds,
-    ).toEqual([101]);
+      Object.fromEntries(
+        changeCatalogMode(
+          new URLSearchParams("q=面&hub=3&category=staple&page=4"),
+          "shop",
+        ),
+      ),
+    ).toEqual({ q: "面", type: "shop", hub: "3" });
     expect(
-      catalogFilters(new URLSearchParams(), "food").myCustomTagIds,
-    ).toBeUndefined();
-    expect(
-      catalogFilters(new URLSearchParams("tag=invalid"), "food").myCustomTagIds,
-    ).toBeUndefined();
-  });
-
-  it("distinguishes malformed/negative prices from reversed ranges and accepts zero", () => {
-    expect(budgetError({ minPrice: -1 })).toContain("大于或等于 0");
-    expect(budgetError({ maxPrice: NaN })).toContain("大于或等于 0");
-    expect(budgetError({ minPrice: 20, maxPrice: 10 })).toContain(
-      "最低价格不能高于最高价格",
-    );
-    expect(budgetError({ minPrice: 0, maxPrice: 0 })).toBeUndefined();
+      Object.fromEntries(
+        changeCatalogMode(
+          new URLSearchParams("type=shop&q=面&hub=3&page=4"),
+          "food",
+        ),
+      ),
+    ).toEqual({ q: "面" });
   });
 });

@@ -88,7 +88,7 @@ export function EditFood({ mobile = false }: { mobile?: boolean }) {
         </LoginLink>
       </FeaturePage>,
     );
-  if (!user?.verified || user.banned)
+  if (!user || user.banned || (!user.verified && user.role !== "admin"))
     return wrapState(
       <FeaturePage title="编辑菜品">
         <FeatureState empty="完成学生认证后，可以修改菜品" />

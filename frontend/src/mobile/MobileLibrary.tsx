@@ -3,7 +3,7 @@ import {
   useQuery,
   type UseQueryResult,
 } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
   Link,
   useLocation,
@@ -16,7 +16,6 @@ import { errorMessage } from "../api/client";
 import {
   mediaUrl,
   money,
-  parseId,
   type Food,
   type Page,
   type Restaurant,
@@ -25,6 +24,7 @@ import { FoodCover } from "../components/FoodCover";
 import { ContentSkeleton } from "../components/LoadingSkeleton";
 import { useTask } from "../components/useTask";
 import { useFoodPhoto } from "../features/media";
+import { normalizeCatalogParams } from "../features/catalog-state";
 import { visualFor } from "./catalog";
 import { DesignIcon, MobileEmpty, PrimaryButton } from "./ui";
 import "./mobile-library.css";
@@ -168,7 +168,6 @@ function MobileLibraryPage({
   emptyTitle,
   emptyPath = "/",
   emptyAction = "去发现",
-  manageTags = false,
   controls,
   children,
 }: {
@@ -178,11 +177,10 @@ function MobileLibraryPage({
   emptyTitle: string;
   emptyPath?: string;
   emptyAction?: string;
-  manageTags?: boolean;
   controls?: ReactNode;
   children: ReactNode;
 }) {
-  const { session, user } = useApp();
+  const { session } = useApp();
   const loc = useLocation();
   const [params, setParams] = useSearchParams();
   const nextHref = `/auth?next=${encodeURIComponent(loc.pathname + loc.search)}`;
@@ -199,11 +197,6 @@ function MobileLibraryPage({
         <Link className="mobile-library-back" to="/me" aria-label="返回">
           <DesignIcon name="back" size={24} />
         </Link>
-        {manageTags && session && user?.verified && (
-          <Link className="mobile-library-tags-link" to="/me/tags">
-            我的标签
-          </Link>
-        )}
       </header>
 
       <section className="mobile-library-header">
@@ -320,12 +313,15 @@ export default function MobileLibrary() {
   const [params, setParams] = useSearchParams();
   const shops = loc.pathname.replace(/\/+$/, "") === "/restaurants/favorites";
   const tab = shops ? "shops" : "favorites";
-  const page = Math.max(1, Number(params.get("page")) || 1);
-  const tagId = shops ? undefined : parseId(params.get("tag") ?? undefined);
+  const normalized = normalizeCatalogParams(params, "food", true);
+  const address = normalized.toString();
+  useEffect(() => {
+    if (params.toString() !== address) setParams(address, { replace: true });
+  }, [params, address, setParams]);
+  const page = Number(normalized.get("page")) || 1;
   const favoriteFoods = useQuery({
-    queryKey: ["foods", "favorites", page, tagId ?? null],
-    queryFn: () =>
-      api.favorites(page, tagId ? { myCustomTagIds: [tagId] } : undefined),
+    queryKey: ["foods", "favorites", page],
+    queryFn: () => api.favorites(page),
     enabled: !!session && !shops,
     placeholderData: keepPreviousData,
   });
@@ -340,7 +336,6 @@ export default function MobileLibrary() {
       title="收藏夹"
       page={page}
       query={shops ? favoriteShops : favoriteFoods}
-      manageTags={!shops}
       emptyTitle={shops ? "还没有收藏的店" : "还没有收藏的菜"}
       emptyPath={shops ? "/nearby" : "/"}
       emptyAction={shops ? "去附近逛逛" : "去发现"}
@@ -363,22 +358,6 @@ export default function MobileLibrary() {
               </button>
             ))}
           </div>
-          {tagId && (
-            <div className="mobile-library-tag-chip">
-              <span>正在按标签筛选收藏</span>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = new URLSearchParams(params);
-                  next.delete("tag");
-                  next.delete("page");
-                  setParams(next, { replace: true });
-                }}
-              >
-                显示全部
-              </button>
-            </div>
-          )}
         </>
       }
     >

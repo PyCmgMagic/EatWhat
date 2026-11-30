@@ -28,7 +28,7 @@ vi.mock("../app/auth-dialog", () => ({
   LoginLink: ({ children }: { children: unknown }) => children,
 }));
 
-let root: Root, host: HTMLDivElement;
+let root: Root, host: HTMLDivElement, cache: QueryClient;
 beforeEach(() => {
   (
     globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -51,16 +51,18 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 afterEach(async () => {
   await act(async () => root.unmount());
+  cache.clear();
   host.remove();
 });
 
 async function open() {
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={cache}>
         <MemoryRouter initialEntries={["/restaurants/9/edit"]}>
           <Routes>
             <Route path="/restaurants/9/edit" element={<EditRestaurant />} />
@@ -87,13 +89,9 @@ it("lets a verified user take a shop out of the night slot", async () => {
   expect(save.disabled).toBe(false);
   await act(async () => save.click());
   await act(async () => {});
-  // Name and address did not change, so only the traits are sent.
+  // Only the edited trait is sent.
   expect(api.editRestaurant).toHaveBeenCalledWith(9, {
-    kind: "food",
-    priceBand: "FROM_15_TO_30",
     mealTimes: ["lunch", "dinner"],
-    categories: ["粉面"],
-    tags: [],
   });
   expect(toast).toHaveBeenCalledWith("店铺信息已更新");
   expect(host.textContent).toContain("店铺详情");
@@ -116,6 +114,55 @@ it("asks unverified users to verify first", async () => {
   expect(host.querySelector("form")).toBeNull();
 });
 
+it("allows an unverified administrator to edit", async () => {
+  user.current = { id: 3, role: "admin", verified: false, banned: false };
+  await open();
+  expect(host.querySelector("form")).not.toBeNull();
+  await act(() => checkbox("夜宵").click());
+  await act(() =>
+    host.querySelector<HTMLButtonElement>("button.ew-button")!.click(),
+  );
+  expect(api.editRestaurant).toHaveBeenCalledWith(9, {
+    mealTimes: ["lunch", "dinner"],
+  });
+});
+
+it("still blocks a banned administrator", async () => {
+  user.current = { id: 3, role: "admin", verified: true, banned: true };
+  await open();
+  expect(host.querySelector("form")).toBeNull();
+});
+
+it("saves only the edited field when a background response updates the shop", async () => {
+  await open();
+  await act(() => {
+    const input = host.querySelector<HTMLInputElement>(
+      "input[maxlength='20']",
+    )!;
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(input, "新店名");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(() => {
+    cache.setQueryData(
+      ["restaurants", "detail", 9],
+      (shop: object | undefined) => ({
+        ...shop,
+        address: "其他食友修正的新地址",
+        description: "其他食友补充的简介",
+        mealTimes: ["breakfast"],
+      }),
+    );
+  });
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+  await act(() =>
+    host.querySelector<HTMLButtonElement>("button.ew-button")!.click(),
+  );
+  expect(api.editRestaurant).toHaveBeenCalledWith(9, { name: "新店名" });
+});
+
 it.each([
   ["甜点饮品", "drink"],
   ["自助", "buffet"],
@@ -129,9 +176,26 @@ it.each([
   await act(async () => {});
   expect(api.editRestaurant).toHaveBeenCalledWith(9, {
     kind,
-    priceBand: "FROM_15_TO_30",
-    mealTimes: ["lunch", "dinner", "night"],
-    categories: ["粉面"],
-    tags: [],
+  });
+});
+
+it("does not overwrite another trait when changing the meal times", async () => {
+  await open();
+  await act(() => checkbox("夜宵").click());
+  await act(() => {
+    cache.setQueryData(
+      ["restaurants", "detail", 9],
+      (shop: object | undefined) => ({
+        ...shop,
+        categories: ["面点快餐"],
+      }),
+    );
+  });
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+  await act(() =>
+    host.querySelector<HTMLButtonElement>("button.ew-button")!.click(),
+  );
+  expect(api.editRestaurant).toHaveBeenCalledWith(9, {
+    mealTimes: ["lunch", "dinner"],
   });
 });

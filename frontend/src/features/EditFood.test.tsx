@@ -68,13 +68,16 @@ afterEach(async () => {
   host.remove();
 });
 
-async function open(mobile: boolean) {
+async function open(mobile: boolean, allowed = true) {
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={["/foods/5/edit"]}>
           <Routes>
-            <Route path="/foods/5/edit" element={<EditFood mobile={mobile} />} />
+            <Route
+              path="/foods/5/edit"
+              element={<EditFood mobile={mobile} />}
+            />
             <Route path="/foods/5" element={<p>菜品详情</p>} />
           </Routes>
         </MemoryRouter>
@@ -85,7 +88,8 @@ async function open(mobile: boolean) {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 10));
     });
-  expect(host.querySelector("form")).not.toBeNull();
+  if (allowed) expect(host.querySelector("form")).not.toBeNull();
+  else expect(host.querySelector("form")).toBeNull();
 }
 
 it("renders the mobile publish-style dish editor and saves stage, category, and taste changes", async () => {
@@ -94,7 +98,9 @@ it("renders the mobile publish-style dish editor and saves stage, category, and 
   expect(host.querySelector(".mobile-edit-stage")).not.toBeNull();
   expect(host.querySelector(".mobile-publish-photo-grid")).not.toBeNull();
 
-  const save = host.querySelector<HTMLButtonElement>(".mobile-edit-bar button")!;
+  const save = host.querySelector<HTMLButtonElement>(
+    ".mobile-edit-bar button",
+  )!;
   expect(save.disabled).toBe(true);
 
   await act(async () =>
@@ -132,3 +138,25 @@ it("keeps the desktop multi-card edit layout when mobile is false", async () => 
   expect(host.querySelector(".ew-edit-form")).not.toBeNull();
   expect(host.querySelector(".mobile-edit-dish")).toBeNull();
 });
+
+it.each([true, false])(
+  "lets an unverified administrator edit dishes (mobile=%s)",
+  async (mobile) => {
+    user.current = { id: 3, role: "admin", verified: false, banned: false };
+    await open(mobile);
+    expect(host.textContent).not.toContain("完成学生认证后");
+  },
+);
+
+it.each([
+  { role: "user", verified: false, banned: false },
+  { role: "admin", verified: false, banned: true },
+])(
+  "keeps editing unavailable for restricted identities (%j)",
+  async (identity) => {
+    user.current = { id: 3, ...identity };
+    await open(false, false);
+    expect(host.textContent).toContain("查看认证状态");
+    expect(api.editMyFood).not.toHaveBeenCalled();
+  },
+);

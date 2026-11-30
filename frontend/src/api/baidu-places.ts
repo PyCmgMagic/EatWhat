@@ -8,6 +8,8 @@ import {
 
 export type MapPlace = {
   id: string;
+  /** Provider UID only; id may instead be a synthetic list key. */
+  poi?: string;
   name: string;
   address: string;
   point: MapPoint;
@@ -69,8 +71,10 @@ export async function searchMapPlaces(
               const point =
                 poi?.point && baiduToGcj(poi.point.lng, poi.point.lat);
               if (!point || !poi.title?.trim()) continue;
+              const uid = poi.uid?.trim();
               places.push({
-                id: poi.uid || `${poi.point.lng},${poi.point.lat}:${poi.title}`,
+                id: uid || `${poi.point.lng},${poi.point.lat}:${poi.title}`,
+                ...(uid ? { poi: uid } : {}),
                 name: poi.title.trim(),
                 address: poi.address?.trim() ?? "",
                 point,

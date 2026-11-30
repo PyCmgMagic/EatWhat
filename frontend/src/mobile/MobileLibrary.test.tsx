@@ -113,13 +113,15 @@ function renderAt(path: string) {
 }
 
 it("keeps dish and shop tabs in favorites without requesting liked dishes", async () => {
-  await renderAt("/favorites?tag=7");
+  await renderAt("/favorites?tag=7&page=3");
   await waitForText("招牌牛筋面");
   expect(host.querySelector(".mobile-library-header h1")?.textContent).toBe(
     "收藏夹",
   );
   expect(host.textContent).toContain("只有你自己看得见");
-  expect(api.favorites).toHaveBeenCalledWith(1, { myCustomTagIds: [7] });
+  expect(api.favorites).toHaveBeenCalledWith(1);
+  expect(host.textContent).not.toContain("正在按标签筛选收藏");
+  expect(host.querySelector('a[href="/me/tags"]')).toBeNull();
 
   const tabs = host.querySelectorAll<HTMLButtonElement>(
     '.mobile-library-tabs button[role="tab"]',
