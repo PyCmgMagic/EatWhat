@@ -1409,6 +1409,16 @@ export const demoTransport: Transport = async (path, options) => {
       fansVisible: Number(q.userId) !== s.user.id || s.privacy.follower,
       followingsVisible: Number(q.userId) !== s.user.id || s.privacy.following,
       uploadedFoodsCount: uploads.length,
+      // 和后端 v2 一致：选定的菜优先，否则用最近发布且有图的那道。
+      ...(() => {
+        const pictured = uploads.filter((f) => f.pictureUrl?.[0]);
+        const chosen = profileId === s.user.id ? s.user.coverFoodId : undefined;
+        const cover = pictured.find((f) => f.id === chosen) ?? pictured[0];
+        return {
+          coverFoodId: cover?.id ?? null,
+          coverUrl: cover?.pictureUrl?.[0] ?? null,
+        };
+      })(),
     };
   } else if (path === "/user/follow") {
     const id = Number(q.userId);

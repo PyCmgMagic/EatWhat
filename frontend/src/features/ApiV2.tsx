@@ -26,7 +26,14 @@ import { ProfileEditLink } from "../app/profile-navigation";
 import { LoginLink } from "../app/auth-dialog";
 import { useTask } from "../components/useTask";
 import { errorMessage, unavailable } from "../api/client";
-import { mediaUrl, money, parseId, type Food } from "../api/models";
+import {
+  mediaUrl,
+  money,
+  parseId,
+  profileCover,
+  coverFood,
+  type Food,
+} from "../api/models";
 import { DesignIcon as Icon, ReactionIcon, useMobile } from "../mobile/ui";
 import { followLabel, peopleHref } from "./profile-people";
 import { CatalogCard, FeaturePage, FeatureState, FoodManage } from "./Catalog";
@@ -704,9 +711,11 @@ export function MobileUserProfile() {
     queryFn: () => api.userFoods(id!, 1),
     enabled: !!id && !!session,
   });
-  const cover = shares.data?.items?.find((food) =>
-    mediaUrl(food.pictureUrl?.[0]),
-  );
+  // 后端 v2 直接给出 TA 选定或最近发布的封面，未登录也能看到；旧后端才退回首页第一道有图的菜。
+  const served = profileCover(q.data);
+  const cover: Food | undefined = served
+    ? coverFood(served, shares.data?.items)
+    : shares.data?.items?.find((food) => mediaUrl(food.pictureUrl?.[0]));
   const visual = visualFor(cover ?? { stageColor: "soy" }, isDemo);
   const coverSrc = mediaUrl(cover?.pictureUrl?.[0]);
   const [failedCover, setFailedCover] = useState<string>();

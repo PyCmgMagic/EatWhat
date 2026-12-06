@@ -100,6 +100,39 @@ export function money(value: number | null | undefined) {
     ? "价格待补充"
     : `¥${value.toLocaleString("zh-CN", { maximumFractionDigits: 2 })}`;
 }
+/**
+ * 后端 v2 /user/userInfo 返回的主页封面：优先用户选定的菜，否则是 TA 最近发布且有图的菜。
+ * 旧后端两个字段都不返回时为 undefined，调用方继续用自己的推断。
+ */
+export function profileCover(
+  value: unknown,
+): { foodId: number | null; url: string | null } | undefined {
+  const v = value as
+    | { coverFoodId?: unknown; coverUrl?: unknown }
+    | null
+    | undefined;
+  if (!v || (!("coverFoodId" in v) && !("coverUrl" in v))) return undefined;
+  const foodId =
+    typeof v.coverFoodId === "number" && Number.isSafeInteger(v.coverFoodId)
+      ? v.coverFoodId
+      : null;
+  const url =
+    typeof v.coverUrl === "string" && v.coverUrl.trim() ? v.coverUrl : null;
+  return { foodId: url ? foodId : null, url };
+}
+/** 用后端给的封面地址展示；同页已有这道菜时沿用它的底色、裁剪等信息。 */
+export function coverFood(
+  served: { foodId: number | null; url: string | null },
+  known: readonly Food[] | null | undefined,
+): Food | undefined {
+  if (!served.url) return undefined;
+  const food = known?.find((item) => item.id === served.foodId);
+  return {
+    ...food,
+    id: served.foodId ?? undefined,
+    pictureUrl: [served.url],
+  };
+}
 export function mediaUrl(key: string | null | undefined): string | undefined {
   if (!key) return undefined;
   if (

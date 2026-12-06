@@ -1,5 +1,12 @@
-import { it, expect, vi } from "vitest";
-import { hasCoordinates, mediaUrl, money, parseId, wgsToGcj } from "./models";
+import { describe, it, expect, vi } from "vitest";
+import {
+  hasCoordinates,
+  mediaUrl,
+  money,
+  parseId,
+  profileCover,
+  wgsToGcj,
+} from "./models";
 it("displays uploaded demo photos only in explicitly enabled Mock mode", () => {
   const photo = "data:image/jpeg;base64,dGVzdA==";
   try {
@@ -35,4 +42,24 @@ it("converts WGS84 positions before a GCJ02 search and rejects unsupported posit
   expect(p.gcjLng).toBeCloseTo(116.4102445, 5);
   expect(p.gcjLat).toBeCloseTo(39.9164043, 5);
   expect(() => wgsToGcj(-122, 37)).toThrow("暂不支持");
+});
+
+describe("profileCover", () => {
+  it("读取后端 v2 给出的主页封面", () => {
+    expect(
+      profileCover({ coverFoodId: 7, coverUrl: "https://img/7.jpg" }),
+    ).toEqual({ foodId: 7, url: "https://img/7.jpg" });
+    expect(profileCover({ coverFoodId: null, coverUrl: null })).toEqual({
+      foodId: null,
+      url: null,
+    });
+  });
+  it("没有地址时不认菜品编号，旧后端不返回时交给调用方推断", () => {
+    expect(profileCover({ coverFoodId: 7, coverUrl: " " })).toEqual({
+      foodId: null,
+      url: null,
+    });
+    expect(profileCover({ displayName: "小山" })).toBeUndefined();
+    expect(profileCover(undefined)).toBeUndefined();
+  });
 });

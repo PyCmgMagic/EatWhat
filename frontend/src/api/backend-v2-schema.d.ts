@@ -3759,6 +3759,16 @@ export interface components {
             titleRarity?: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | null;
             gender?: string;
             signature?: string;
+            /**
+             * Format: int64
+             * @description 实际展示的背景菜品 ID。优先使用用户选定的菜品，否则使用该用户最近发布且有封面的菜品。没有可用菜品时为 null。
+             */
+            coverFoodId?: number | null;
+            /**
+             * Format: uri
+             * @description coverFoodId 对应菜品的当前封面地址。没有可用菜品时为 null。
+             */
+            coverUrl?: string | null;
             /** Format: int64 */
             earnedLikes?: number;
             fansCount?: number | null;

@@ -13,7 +13,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useApp } from "../app/state";
 import { ProfileEditLink } from "../app/profile-navigation";
 import { isDemo } from "../app/runtime";
-import { mediaUrl, money, parseId, type Food } from "../api/models";
+import {
+  mediaUrl,
+  money,
+  parseId,
+  profileCover,
+  coverFood,
+  type Food,
+} from "../api/models";
 import { useTask } from "../components/useTask";
 import { DesignIcon as Icon, ReactionIcon } from "../mobile/ui";
 import { SlidingTabs } from "./motion";
@@ -123,7 +130,9 @@ export function DesktopUser() {
   const u = profile.data,
     self = id === user?.id,
     items = (shares.data?.items ?? []).filter((food) => food.id),
-    latest = items[0],
+    served = profileCover(u),
+    // 后端 v2 直接给出 TA 选定或最近发布的封面；同页列表里有这道菜时用它拿到底色。
+    latest: Food | undefined = served ? coverFood(served, items) : items[0],
     fallbackDish = demoDishes[(id ?? 0) % demoDishes.length],
     fallbackCover = {
       name: fallbackDish.name,

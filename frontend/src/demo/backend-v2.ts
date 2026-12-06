@@ -943,6 +943,19 @@ export function demoTransport(
                 : null,
             followingsVisible: target.followingsVisible,
             fansVisible: target.fansVisible,
+            // 和后端 v2 一致：选定的菜优先，否则用最近发布且有图的那道。
+            ...(() => {
+              const pictured = state.foods.filter(
+                (food) => food.accountId === target.id && food.pictureUrls?.[0],
+              );
+              const cover =
+                pictured.find((food) => food.id === target.coverFoodId) ??
+                pictured[0];
+              return {
+                coverFoodId: cover?.id ?? null,
+                coverUrl: cover?.pictureUrls?.[0] ?? null,
+              };
+            })(),
             ...relationTo(userId),
             blocked: idList(state.blocks).includes(userId),
           })

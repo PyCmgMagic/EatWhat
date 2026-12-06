@@ -419,3 +419,39 @@ it("asks for a retry when the share list fails instead of claiming it is empty",
   );
   expect(retry).toBeTruthy();
 });
+
+it("shows the cover the backend picked for the friend instead of their latest upload", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo | URL) => {
+      const path = String(input).split("?")[0];
+      if (path.endsWith("/user/info"))
+        return Promise.resolve(
+          ok({ id: 11, displayName: "我自己", verified: true, banned: false }),
+        );
+      if (path.endsWith("/user/userInfo"))
+        return Promise.resolve(
+          ok(friend({ coverFoodId: 2, coverUrl: "https://cdn.test/cover-2.jpg" })),
+        );
+      if (path.endsWith("/foods/by-user/21"))
+        return Promise.resolve(
+          ok({
+            items: [dish(1, "鲜虾蟹籽云吞", 18), dish(2, "玉米鲜肉饺子", 16)],
+            hasNext: false,
+            totalItems: 2,
+          }),
+        );
+      if (path.endsWith("/user/blocks/21"))
+        return Promise.resolve(ok({ blocked: false }));
+      if (path.endsWith("/campus/list")) return Promise.resolve(ok([]));
+      return Promise.resolve(ok({ items: [], hasNext: false }));
+    }),
+  );
+  await render("/users/21");
+  await spin(() => !!host.querySelector(".profile-overview-dish-card"));
+  const cover = host.querySelector(".profile-overview-cover");
+  expect(cover?.getAttribute("data-cover-kind")).toBe("photo");
+  expect(cover?.querySelector("img")?.getAttribute("src")).toBe(
+    "https://cdn.test/cover-2.jpg",
+  );
+});
