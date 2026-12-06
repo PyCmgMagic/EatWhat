@@ -37,7 +37,9 @@
   background: var(--profile-ghost);
   box-shadow: var(--shadow-plate);
 }
-.mobile-user-plate img {
+.mobile-user-plate > :is(img, .food-cover-frame) {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;

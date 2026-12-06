@@ -100,15 +100,31 @@ export function money(value: number | null | undefined) {
     ? "价格待补充"
     : `¥${value.toLocaleString("zh-CN", { maximumFractionDigits: 2 })}`;
 }
+/** 后端 v2 /user/userInfo 返回的主页封面。crop 为 undefined 表示后端没给裁剪字段。 */
+export type ProfileCover = {
+  foodId: number | null;
+  url: string | null;
+  crop?: Food["coverCrop"];
+};
+function validCrop(value: unknown): Food["coverCrop"] {
+  const c = value as
+    | { centerX?: unknown; centerY?: unknown; diameter?: unknown }
+    | null
+    | undefined;
+  return c &&
+    typeof c.centerX === "number" &&
+    typeof c.centerY === "number" &&
+    typeof c.diameter === "number"
+    ? { centerX: c.centerX, centerY: c.centerY, diameter: c.diameter }
+    : null;
+}
 /**
- * 后端 v2 /user/userInfo 返回的主页封面：优先用户选定的菜，否则是 TA 最近发布且有图的菜。
+ * 主页封面：优先用户选定的菜，否则是 TA 最近发布且有图的菜；coverCrop 是那道菜封面的圆形裁剪。
  * 旧后端两个字段都不返回时为 undefined，调用方继续用自己的推断。
  */
-export function profileCover(
-  value: unknown,
-): { foodId: number | null; url: string | null } | undefined {
+export function profileCover(value: unknown): ProfileCover | undefined {
   const v = value as
-    | { coverFoodId?: unknown; coverUrl?: unknown }
+    | { coverFoodId?: unknown; coverUrl?: unknown; coverCrop?: unknown }
     | null
     | undefined;
   if (!v || (!("coverFoodId" in v) && !("coverUrl" in v))) return undefined;
@@ -118,11 +134,15 @@ export function profileCover(
       : null;
   const url =
     typeof v.coverUrl === "string" && v.coverUrl.trim() ? v.coverUrl : null;
-  return { foodId: url ? foodId : null, url };
+  return {
+    foodId: url ? foodId : null,
+    url,
+    ...("coverCrop" in v ? { crop: url ? validCrop(v.coverCrop) : null } : {}),
+  };
 }
-/** 用后端给的封面地址展示；同页已有这道菜时沿用它的底色、裁剪等信息。 */
+/** 用后端给的封面地址和裁剪展示；同页已有这道菜时沿用它的底色等信息。 */
 export function coverFood(
-  served: { foodId: number | null; url: string | null },
+  served: ProfileCover,
   known: readonly Food[] | null | undefined,
 ): Food | undefined {
   if (!served.url) return undefined;
@@ -131,6 +151,7 @@ export function coverFood(
     ...food,
     id: served.foodId ?? undefined,
     pictureUrl: [served.url],
+    coverCrop: served.crop !== undefined ? served.crop : (food?.coverCrop ?? null),
   };
 }
 export function mediaUrl(key: string | null | undefined): string | undefined {

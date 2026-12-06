@@ -431,7 +431,13 @@ it("shows the cover the backend picked for the friend instead of their latest up
         );
       if (path.endsWith("/user/userInfo"))
         return Promise.resolve(
-          ok(friend({ coverFoodId: 2, coverUrl: "https://cdn.test/cover-2.jpg" })),
+          ok(
+            friend({
+              coverFoodId: 2,
+              coverUrl: "https://cdn.test/cover-2.jpg",
+              coverCrop: { centerX: 0.5, centerY: 0.3, diameter: 0.7 },
+            }),
+          ),
         );
       if (path.endsWith("/foods/by-user/21"))
         return Promise.resolve(
@@ -454,4 +460,6 @@ it("shows the cover the backend picked for the friend instead of their latest up
   expect(cover?.querySelector("img")?.getAttribute("src")).toBe(
     "https://cdn.test/cover-2.jpg",
   );
+  // 有裁剪时和列表一样用裁剪框，而不是把原图居中铺满。
+  expect(cover?.querySelector(":scope > .food-cover-frame")).toBeTruthy();
 });

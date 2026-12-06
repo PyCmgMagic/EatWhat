@@ -62,4 +62,16 @@ describe("profileCover", () => {
     expect(profileCover({ displayName: "小山" })).toBeUndefined();
     expect(profileCover(undefined)).toBeUndefined();
   });
+  it("带上那道菜封面的圆形裁剪，后端没给裁剪字段时不填", () => {
+    const crop = { centerX: 0.4, centerY: 0.3, diameter: 0.8 };
+    expect(
+      profileCover({ coverFoodId: 7, coverUrl: "https://img/7.jpg", coverCrop: crop }),
+    ).toEqual({ foodId: 7, url: "https://img/7.jpg", crop });
+    expect(
+      profileCover({ coverFoodId: 7, coverUrl: "https://img/7.jpg", coverCrop: null })?.crop,
+    ).toBeNull();
+    expect(
+      profileCover({ coverFoodId: 7, coverUrl: "https://img/7.jpg" }),
+    ).not.toHaveProperty("crop");
+  });
 });

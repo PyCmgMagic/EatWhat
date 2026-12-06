@@ -1,3 +1,4 @@
+import { FoodCover } from "../components/FoodCover";
 import "./user-level.css";
 import { UserTitle } from "../components/UserTitle";
 import { userTitle, userTitleRarity } from "../api/growth";
@@ -829,8 +830,9 @@ export function MobileUserProfile() {
       <div className="mobile-user-stage" data-profile-stage>
         <div className="mobile-user-plate" aria-hidden="true">
           {coverSrc && failedCover !== coverSrc ? (
-            <img
+            <FoodCover
               src={coverSrc}
+              crop={cover?.coverCrop}
               alt=""
               onError={() => {
                 setFailedCover(coverSrc);

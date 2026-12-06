@@ -954,6 +954,7 @@ export function demoTransport(
               return {
                 coverFoodId: cover?.id ?? null,
                 coverUrl: cover?.pictureUrls?.[0] ?? null,
+                coverCrop: cover?.coverCrop ?? null,
               };
             })(),
             ...relationTo(userId),

@@ -111,7 +111,10 @@
   background: transparent;
   box-shadow: none;
 }
+/* 照片绝对铺满圆框：竖拍原图不会把容器撑成椭圆（Safari 不按 aspect-ratio 解析百分比高度）。 */
 .profile-overview-cover > :is(img, .food-cover-frame) {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;

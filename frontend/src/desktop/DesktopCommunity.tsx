@@ -1,3 +1,4 @@
+import { FoodCover } from "../components/FoodCover";
 import { BRAND_NAME } from "../app/brand";
 import { AvatarImage } from "../components/AvatarImage";
 import "../features/user-level.css";
@@ -222,7 +223,9 @@ export function DesktopUser() {
           className="profile-overview-cover"
           data-cover-kind={latest ? "photo" : "illustration"}
         >
-          {coverSrc ? (
+          {coverSrc && latest ? (
+            <FoodCover src={coverSrc} crop={latest.coverCrop} alt="" />
+          ) : coverSrc ? (
             <img src={coverSrc} alt="" />
           ) : (
             <Icon name="bowl" size={64} />

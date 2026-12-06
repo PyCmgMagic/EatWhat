@@ -1213,7 +1213,10 @@ html[data-motion-input="keyboard"] .design-fab-surface {
   box-shadow: 0 12px 24px rgb(36 44 58 / 20%);
   pointer-events: none;
 }
+/* 照片绝对铺满圆框，竖拍原图不会把容器撑成椭圆。 */
 .mobile-profile-cover > :is(img, .food-cover-frame) {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;

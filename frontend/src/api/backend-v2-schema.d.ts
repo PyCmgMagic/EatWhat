@@ -3769,6 +3769,8 @@ export interface components {
              * @description coverFoodId 对应菜品的当前封面地址。没有可用菜品时为 null。
              */
             coverUrl?: string | null;
+            /** @description 实际展示的背景菜品封面的圆形裁剪，与菜品详情一致。centerX、centerY 分别为圆心占原图宽、高的比例，diameter 为直径占短边的比例。无背景或未设置裁剪时为 null。 */
+            coverCrop?: components["schemas"]["CoverCrop"] | null;
             /** Format: int64 */
             earnedLikes?: number;
             fansCount?: number | null;

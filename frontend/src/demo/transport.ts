@@ -1417,6 +1417,7 @@ export const demoTransport: Transport = async (path, options) => {
         return {
           coverFoodId: cover?.id ?? null,
           coverUrl: cover?.pictureUrl?.[0] ?? null,
+          coverCrop: cover?.coverCrop ?? null,
         };
       })(),
     };
