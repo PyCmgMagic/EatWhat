@@ -1479,7 +1479,10 @@ function DesktopDish() {
                   ) : (
                     <b>{author?.name ?? "校园食友"}</b>
                   )}
-                  <UserTitle title={food.user?.title} />
+                  <UserTitle
+          title={food.user?.title}
+          rarity={food.user?.titleRarity}
+        />
                 </div>
                 <div className="pc-dish-tools">
                   <button

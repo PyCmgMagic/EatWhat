@@ -464,7 +464,13 @@ export const demoTransport: Transport = async (path, options) => {
       experience: 200 - index * 15,
       level: 3,
       avatar: null,
-      title: null,
+      ...[
+        { title: "铁打的饭桶", titleRarity: "EPIC" },
+        { title: "沙软米其林", titleRarity: "RARE" },
+        { title: "早八战神", titleRarity: "COMMON" },
+        { title: "老吃家", titleRarity: "LEGENDARY" },
+        { title: null, titleRarity: null },
+      ][index],
     }));
     const data = [
       ...peers.filter((peer) => peer.id !== me),
@@ -474,12 +480,13 @@ export const demoTransport: Transport = async (path, options) => {
         level: growth.level ?? 1,
         avatar: s.user.avatar ?? null,
         title: growth.title,
+        titleRarity: growth.titleRarity,
         coverFoodId: s.user.coverFoodId,
       },
     ]
       .filter(({ id }) => !s.bannedUsers!.includes(id))
       .sort((a, b) => b.experience - a.experience || a.id - b.id)
-      .map(({ id, level, avatar, title, coverFoodId }, index) => {
+      .map(({ id, level, avatar, title, titleRarity, coverFoodId }, index) => {
         let coverUrl: string | undefined;
         if (index < 3) {
           const ownFoods = s.foods.filter((food) => food.accountId === id);
@@ -494,6 +501,7 @@ export const demoTransport: Transport = async (path, options) => {
           avatar,
           level,
           title,
+          titleRarity,
           coverUrl,
         };
       });

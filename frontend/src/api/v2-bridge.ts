@@ -296,6 +296,7 @@ function comment(v: Json) {
     authorName: v.author?.displayName ?? null,
     authorAvatar: v.author?.avatar ?? null,
     authorTitle: v.author?.title ?? null,
+    authorTitleRarity: v.author?.titleRarity ?? null,
     likesCount: v.likeCount ?? 0,
     createdAt: iso(v.createdAt),
     images: (v.pictureUrls ?? []).map((url: string, slot: number) => ({
@@ -398,6 +399,7 @@ function growth(v: Json | null) {
     levelRuleVersion: "v2",
     dailyExperience: v.dailyUseExperience ?? null,
     title: v.title ?? null,
+    titleRarity: v.titleRarity ?? null,
     rules: v.rules ?? [],
   };
 }
@@ -974,6 +976,9 @@ const routes: [string, RegExp, Handler][] = [
             displayName: author.displayName ?? null,
             avatar: author.avatar ?? null,
             ...(author.title !== undefined ? { title: author.title } : {}),
+            ...(author.titleRarity !== undefined
+              ? { titleRarity: author.titleRarity }
+              : {}),
           };
       }
       return dish;

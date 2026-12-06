@@ -2,7 +2,7 @@ import { BRAND_NAME } from "../app/brand";
 import { AvatarImage } from "../components/AvatarImage";
 import "../features/user-level.css";
 import { UserTitle } from "../components/UserTitle";
-import { userTitle } from "../api/growth";
+import { userTitle, userTitleRarity } from "../api/growth";
 import { FieldMark } from "../features/FieldMark";
 import { codePoints } from "../api/content-rules";
 import { BlockControl, UserFoods } from "../features/ApiV2";
@@ -230,7 +230,7 @@ export function DesktopUser() {
               {u.level != null && (
                 <span className="user-level-badge">Lv.{u.level}</span>
               )}
-              <UserTitle title={userTitle(u)} />
+              <UserTitle title={userTitle(u)} rarity={userTitleRarity(u)} />
               {u.isFollowingMe && (
                 <span className="pc-friend-following-me">关注了你</span>
               )}

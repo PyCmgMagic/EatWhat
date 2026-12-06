@@ -22,6 +22,20 @@
   --night-blue-soft: #1b2530;
   --night-blue-solid: #263c54;
   --night-blue-text: #9bcaf5;
+  /* 称号稀有度「饭票」：传说保持原色，其余三档换成深底亮字。 */
+  --night-ticket-common-bg: #3a302a;
+  --night-ticket-common-ink: #b8aaa0;
+  --night-ticket-common-text: #e0d4c9;
+  --night-ticket-common-edge: rgb(255 255 255 / 8%);
+  --night-ticket-rare-bg: #1f3048;
+  --night-ticket-rare-ink: #8cbdf7;
+  --night-ticket-rare-text: #b5d4fa;
+  --night-ticket-rare-edge: rgb(140 189 247 / 22%);
+  --night-ticket-epic-bg: #2d2346;
+  --night-ticket-epic-ink: #c3a2f6;
+  --night-ticket-epic-text: #d8c4f9;
+  --night-ticket-epic-edge: rgb(195 162 246 / 22%);
+  --night-ticket-legendary-name: #ffa45c;
   /* Keep food stages vibrant and appetizing; tone card tiles into dark slate. */
   --stage-shade: 0%;
   --tile-shade: 86%;

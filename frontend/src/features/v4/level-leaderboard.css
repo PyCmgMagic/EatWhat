@@ -458,3 +458,11 @@
     position: static;
   }
 }
+.level-board-person-meta .user-title-badge {
+  margin-left: 0;
+}
+.level-board-person-meta .user-title-badge[data-rarity] {
+  height: 18px;
+  padding: 0 8px;
+  font-size: 10px;
+}

@@ -26,7 +26,11 @@ const DEMO_RULES: ExperienceRule[] = [
 ];
 function progress(
   state: DemoGrowth,
-): Schema["GrowthProgressResponse"] & { rules: ExperienceRule[]; title: string | null } {
+): Schema["GrowthProgressResponse"] & {
+  rules: ExperienceRule[];
+  title: string | null;
+  titleRarity: "LEGENDARY" | null;
+} {
   const total = state.entries.reduce((sum, e) => sum + (e.experience ?? 0), 0);
   const levels = [0, 30, 100, 250, 500, 1000, 2000, 3500, 6000, 10000];
   const index = levels.filter((start) => total >= start).length - 1,
@@ -43,6 +47,7 @@ function progress(
     dailyExperience: 5,
     rules: DEMO_RULES,
     title: state.titleEquipped ? "老吃家" : null,
+    titleRarity: state.titleEquipped ? "LEGENDARY" : null,
   };
 }
 export function demoGrowth(
@@ -114,6 +119,7 @@ export function demoGrowth(
       {
         code: "veteran_foodie",
         name: "老吃家",
+        rarity: "LEGENDARY",
         requiredExperience: 10000,
         acquiredAt: state.titleAcquiredAt,
         equipped: state.titleEquipped ?? false,

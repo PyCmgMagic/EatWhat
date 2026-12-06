@@ -6948,7 +6948,7 @@
         "security" : [ {
           "satoken" : [ ]
         } ],
-        "description" : "只返回本人已获得的称号及佩戴状态，没有已获得的称号时返回空数组。首次达到经验门槛时永久获得，之后扣回经验仍保留。首次获得自动佩戴。"
+        "description" : "只返回本人已获得的称号及佩戴状态，没有已获得的称号时返回空数组。达到对应条件后永久获得。首次获得自动佩戴，后续获得保留原佩戴选择。rarity 为 COMMON 普通、RARE 稀有、EPIC 史诗、LEGENDARY 传说。"
       }
     },
     "/user/titles/equipped" : {
@@ -9241,6 +9241,11 @@
           "title" : {
             "type" : "string"
           },
+          "titleRarity" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "COMMON", "RARE", "EPIC", "LEGENDARY", null ],
+            "description" : "当前佩戴称号的稀有度，未佩戴时为 null。"
+          },
           "gender" : {
             "type" : "string"
           },
@@ -9509,6 +9514,11 @@
           "title" : {
             "type" : "string"
           },
+          "titleRarity" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "COMMON", "RARE", "EPIC", "LEGENDARY", null ],
+            "description" : "当前佩戴称号的稀有度，未佩戴时为 null。"
+          },
           "rules" : {
             "type" : "array",
             "items" : {
@@ -9631,6 +9641,11 @@
           "title" : {
             "type" : [ "string", "null" ]
           },
+          "titleRarity" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "COMMON", "RARE", "EPIC", "LEGENDARY", null ],
+            "description" : "当前佩戴称号的稀有度，未佩戴时为 null。"
+          },
           "coverUrl" : {
             "type" : "string",
             "format" : "uri",
@@ -9713,6 +9728,11 @@
           "title" : {
             "type" : "string"
           },
+          "titleRarity" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "COMMON", "RARE", "EPIC", "LEGENDARY", null ],
+            "description" : "当前佩戴称号的稀有度，未佩戴时为 null。"
+          },
           "banned" : {
             "type" : "boolean"
           },
@@ -9729,12 +9749,12 @@
           "birthday" : {
             "type" : "string"
           },
+          "signature" : {
+            "type" : "string"
+          },
           "coverFoodId" : {
             "type" : "integer",
             "format" : "int64"
-          },
-          "signature" : {
-            "type" : "string"
           },
           "fansVisible" : {
             "type" : "boolean"
@@ -9812,6 +9832,11 @@
           },
           "title" : {
             "type" : "string"
+          },
+          "titleRarity" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "COMMON", "RARE", "EPIC", "LEGENDARY", null ],
+            "description" : "当前佩戴称号的稀有度，未佩戴时为 null。"
           },
           "createdAt" : {
             "type" : "integer",
@@ -10961,6 +10986,11 @@
           },
           "title" : {
             "type" : "string"
+          },
+          "titleRarity" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "COMMON", "RARE", "EPIC", "LEGENDARY", null ],
+            "description" : "当前佩戴称号的稀有度，未佩戴时为 null。"
           }
         }
       },
@@ -13126,9 +13156,14 @@
           "name" : {
             "type" : "string"
           },
+          "rarity" : {
+            "type" : "string",
+            "enum" : [ "COMMON", "RARE", "EPIC", "LEGENDARY" ]
+          },
           "requiredExperience" : {
-            "type" : "integer",
-            "format" : "int64"
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "经验称号所需的累计经验，行为称号为 null。"
           },
           "acquiredAt" : {
             "type" : "integer",

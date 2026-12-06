@@ -33,6 +33,8 @@ export type CommentView = Schema["CommentViewResponse"] & {
   authorId?: number | null;
   authorAvatar?: string | null;
   authorTitle?: string | null;
+  /** 作者当前佩戴称号的稀有度：COMMON / RARE / EPIC / LEGENDARY。 */
+  authorTitleRarity?: string | null;
   reactions?: CommentReaction[];
   replyCount?: number | null;
   isLiked?: boolean | null;

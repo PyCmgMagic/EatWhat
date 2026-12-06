@@ -37,6 +37,7 @@ export type Food = Omit<
       | (NonNullable<Schema["FoodVOResponse"]["user"]> & {
           avatar?: string | null;
           title?: string | null;
+          titleRarity?: string | null;
         })
       | null;
   };

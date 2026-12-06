@@ -22,14 +22,24 @@ it("keeps a downgraded owner's title available and refreshes the displayed title
           level: 9,
           experience: 9999,
           title: equipped ? "老吃家" : null,
+          titleRarity: equipped ? "LEGENDARY" : null,
         };
       }
       if (path.endsWith("/user/titles")) {
         data = [
           { code: "locked", name: "未解锁测试称号", acquiredAt: null, equipped: false },
           {
+            code: "early_bird",
+            name: "早八战神",
+            rarity: "COMMON",
+            requiredExperience: null,
+            acquiredAt: 900,
+            equipped: false,
+          },
+          {
             code: "veteran_foodie",
             name: "老吃家",
+            rarity: "LEGENDARY",
             requiredExperience: 10000,
             acquiredAt: 1000,
             equipped,
@@ -74,6 +84,11 @@ it("keeps a downgraded owner's title available and refreshes the displayed title
     const remove = await button("取消佩戴老吃家");
     expect(host.textContent).not.toContain("未解锁测试称号");
     expect(host.querySelector(".user-title-badge")?.textContent).toBe("老吃家");
+    expect(host.querySelector(".user-title-badge")?.getAttribute("data-rarity")).toBe("LEGENDARY");
+    expect(host.querySelector(".user-title-badge")?.getAttribute("data-rarity-label")).toBe("传说");
+    const rows = [...host.querySelectorAll(".title-row")];
+    expect(rows.map((row) => row.querySelector(".title-rarity-tag")?.textContent)).toEqual(["普通", "传说"]);
+    expect(rows[1]?.classList.contains("is-legendary")).toBe(true);
     await act(async () => remove.click());
     const wear = await button("佩戴老吃家");
     expect(host.querySelector(".user-title-badge")).toBeNull();

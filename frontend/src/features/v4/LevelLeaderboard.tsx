@@ -1,7 +1,12 @@
 import { useContext, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { type LevelLeaderboardEntry, userTitle } from "../../api/growth";
+import {
+  type LevelLeaderboardEntry,
+  userTitle,
+  userTitleRarity,
+} from "../../api/growth";
+import { UserTitle } from "../../components/UserTitle";
 import { mediaUrl } from "../../api/models";
 import { ProfileWorkspaceContext } from "../../app/profile-workspace";
 import { useApp } from "../../app/state";
@@ -48,7 +53,9 @@ function Person({
         <strong>{name}</strong>
         <span className="level-board-person-meta">
           {showLevel && <span>Lv.{member.level ?? "—"}</span>}
-          {equippedTitle && <span>{equippedTitle}</span>}
+          {equippedTitle && (
+            <UserTitle title={equippedTitle} rarity={userTitleRarity(member)} />
+          )}
           {own && <span className="level-board-self">我</span>}
         </span>
       </span>

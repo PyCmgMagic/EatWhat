@@ -48,10 +48,36 @@ export interface ExperienceRule {
   dailyCap: number;
 }
 
+export type TitleRarity = "COMMON" | "RARE" | "EPIC" | "LEGENDARY";
+
+/** 称号稀有度的中文名（后端 v2 的 rarity / titleRarity）。 */
+export const titleRarityNames: Record<TitleRarity, string> = {
+  COMMON: "普通",
+  RARE: "稀有",
+  EPIC: "史诗",
+  LEGENDARY: "传说",
+};
+
+/** 把后端给的稀有度收成已知的四档，未知值或没有时返回 null。 */
+export function parseTitleRarity(value: unknown): TitleRarity | null {
+  return typeof value === "string" && Object.hasOwn(titleRarityNames, value)
+    ? (value as TitleRarity)
+    : null;
+}
+
+/** v2 在等级、用户信息、评论作者、排行榜上带 titleRarity（当前佩戴称号的稀有度）。 */
+export function userTitleRarity(value: unknown): TitleRarity | null {
+  return parseTitleRarity(
+    (value as { titleRarity?: unknown } | null | undefined)?.titleRarity,
+  );
+}
+
 export interface UserTitleEntry {
   code: string;
   name: string;
-  requiredExperience: number;
+  rarity?: TitleRarity | null;
+  /** 经验称号所需的累计经验，行为称号为 null。 */
+  requiredExperience: number | null;
   acquiredAt: number;
   equipped: boolean;
 }

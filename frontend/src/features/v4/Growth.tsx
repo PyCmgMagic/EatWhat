@@ -15,6 +15,9 @@ import {
   growthPercent,
   ledgerSourceName,
   userTitle,
+  userTitleRarity,
+  parseTitleRarity,
+  titleRarityNames,
   validBusinessDate,
 } from "../../api/growth";
 import { UserTitle } from "../../components/UserTitle";
@@ -56,6 +59,7 @@ export default function Growth() {
   const g = progress.data,
     percent = growthPercent(g),
     title = userTitle(g),
+    titleRarity = userTitleRarity(g),
     rules = experienceRules(g);
   const rankingEntry = (
     <Link
@@ -103,7 +107,7 @@ export default function Growth() {
               <span>校园食友</span>
               <h2>
                 Lv.{g?.level ?? "—"}
-                <UserTitle title={title} />
+                <UserTitle title={title} rarity={titleRarity} />
               </h2>
               <p>累计 {g?.totalExperience ?? "—"} 经验</p>
               {embedded && rankingEntry}
@@ -178,10 +182,22 @@ export default function Growth() {
         <Card title="我的称号">
           <QueryView query={titles}>
             <ul className="growth-ledger">
-              {ownedTitles.map((item) => (
-                <li key={item.code}>
+              {ownedTitles.map((item) => {
+                const rarity = parseTitleRarity(item.rarity);
+                return (
+                <li
+                  key={item.code}
+                  className={rarity ? `title-row is-${rarity.toLowerCase()}` : undefined}
+                >
                   <div>
-                    <strong>{item.name}</strong>
+                    <strong>
+                      {item.name}
+                      {rarity && (
+                        <span className="title-rarity-tag">
+                          {titleRarityNames[rarity]}
+                        </span>
+                      )}
+                    </strong>
                     <small>{timeText(item.acquiredAt)} 获得</small>
                   </div>
                   <button
@@ -195,7 +211,8 @@ export default function Growth() {
                     {item.equipped ? "取消佩戴" : "佩戴"}
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
             {equip.isError && <p role="alert">{errorMessage(equip.error)}</p>}
           </QueryView>

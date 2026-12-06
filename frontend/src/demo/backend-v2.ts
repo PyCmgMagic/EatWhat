@@ -301,7 +301,12 @@ function seed(): Data {
         id: 1,
         foodId: 1,
         rootId: null,
-        author: { id: 2, displayName: "管理员", title: "老吃家" },
+        author: {
+          id: 2,
+          displayName: "管理员",
+          title: "老吃家",
+          titleRarity: "LEGENDARY",
+        },
         replyTo: null,
         text: "汤底很稳，晚饭也不会腻。",
         pictureUrls: ["/assets/noodles.jpg"],

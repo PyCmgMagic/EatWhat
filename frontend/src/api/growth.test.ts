@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { experienceRules, ledgerSourceName, userTitle } from "./growth";
+import {
+  experienceRules,
+  ledgerSourceName,
+  parseTitleRarity,
+  userTitle,
+  userTitleRarity,
+} from "./growth";
 
 describe("ledgerSourceName", () => {
   it("显示接口返回的来源名", () => {
@@ -22,6 +28,17 @@ describe("userTitle", () => {
     expect(userTitle({ title: null })).toBeNull();
     expect(userTitle({ title: " " })).toBeNull();
     expect(userTitle(undefined)).toBeNull();
+  });
+});
+
+describe("userTitleRarity", () => {
+  it("只认后端的四档稀有度", () => {
+    expect(userTitleRarity({ titleRarity: "EPIC" })).toBe("EPIC");
+    expect(userTitleRarity({ titleRarity: null })).toBeNull();
+    expect(userTitleRarity({ titleRarity: "MYTHIC" })).toBeNull();
+    expect(userTitleRarity(undefined)).toBeNull();
+    expect(parseTitleRarity("LEGENDARY")).toBe("LEGENDARY");
+    expect(parseTitleRarity("toString")).toBeNull();
   });
 });
 

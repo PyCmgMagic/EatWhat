@@ -2881,7 +2881,7 @@ export interface paths {
         };
         /**
          * 【需登录】获取我已获得的称号
-         * @description 只返回本人已获得的称号及佩戴状态，没有已获得的称号时返回空数组。首次达到经验门槛时永久获得，之后扣回经验仍保留。首次获得自动佩戴。
+         * @description 只返回本人已获得的称号及佩戴状态，没有已获得的称号时返回空数组。达到对应条件后永久获得。首次获得自动佩戴，后续获得保留原佩戴选择。rarity 为 COMMON 普通、RARE 稀有、EPIC 史诗、LEGENDARY 传说。
          */
         get: operations["getUserTitles"];
         put?: never;
@@ -3752,6 +3752,11 @@ export interface components {
             /** Format: int32 */
             level?: number;
             title?: string;
+            /**
+             * @description 当前佩戴称号的稀有度，未佩戴时为 null。
+             * @enum {string|null}
+             */
+            titleRarity?: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | null;
             gender?: string;
             signature?: string;
             /** Format: int64 */
@@ -3853,6 +3858,11 @@ export interface components {
             /** Format: int32 */
             dailyUseExperience?: number;
             title?: string;
+            /**
+             * @description 当前佩戴称号的稀有度，未佩戴时为 null。
+             * @enum {string|null}
+             */
+            titleRarity?: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | null;
             rules?: components["schemas"]["ExperienceRule"][];
         };
         ResultLevel: {
@@ -3903,6 +3913,11 @@ export interface components {
             level?: number;
             title?: string | null;
             /**
+             * @description 当前佩戴称号的稀有度，未佩戴时为 null。
+             * @enum {string|null}
+             */
+            titleRarity?: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | null;
+            /**
              * Format: uri
              * @description 个人主页背景图 URL。仅第 1–3 名有可用图片时返回。优先使用本人选定的菜品封面，其次取本人最近 12 道菜品中第一张可用封面。
              */
@@ -3935,14 +3950,19 @@ export interface components {
             /** Format: int32 */
             level?: number;
             title?: string;
+            /**
+             * @description 当前佩戴称号的稀有度，未佩戴时为 null。
+             * @enum {string|null}
+             */
+            titleRarity?: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | null;
             banned?: boolean;
             banReason?: string | null;
             banUntil?: number | null;
             gender?: string;
             birthday?: string;
+            signature?: string;
             /** Format: int64 */
             coverFoodId?: number;
-            signature?: string;
             fansVisible?: boolean;
             followingsVisible?: boolean;
             /** Format: int64 */
@@ -3974,6 +3994,11 @@ export interface components {
             displayName?: string;
             avatar?: string;
             title?: string;
+            /**
+             * @description 当前佩戴称号的稀有度，未佩戴时为 null。
+             * @enum {string|null}
+             */
+            titleRarity?: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | null;
             /** Format: int64 */
             createdAt?: number;
             isFollowingMe?: boolean;
@@ -4424,6 +4449,11 @@ export interface components {
             displayName?: string;
             avatar?: string;
             title?: string;
+            /**
+             * @description 当前佩戴称号的稀有度，未佩戴时为 null。
+             * @enum {string|null}
+             */
+            titleRarity?: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | null;
         };
         PageResultPicture: {
             /** Format: int64 */
@@ -5271,8 +5301,13 @@ export interface components {
         UserTitle: {
             code?: string;
             name?: string;
-            /** Format: int64 */
-            requiredExperience?: number;
+            /** @enum {string} */
+            rarity?: "COMMON" | "RARE" | "EPIC" | "LEGENDARY";
+            /**
+             * Format: int64
+             * @description 经验称号所需的累计经验，行为称号为 null。
+             */
+            requiredExperience?: number | null;
             /**
              * Format: int64
              * @description 获得时间（Unix 毫秒）。旧账号补发时记录补发时间。

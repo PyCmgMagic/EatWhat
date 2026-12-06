@@ -132,7 +132,10 @@ export default function DishDetail({
       />
       <span className="dish-author-copy">
         <strong>{authorName}</strong>
-        <UserTitle title={food.user?.title} />
+        <UserTitle
+          title={food.user?.title}
+          rarity={food.user?.titleRarity}
+        />
         <small>{sharedAt ? `${sharedAt}分享` : "菜品分享者"}</small>
       </span>
       {authorId && <DesignIcon name="chevronRight" size={16} />}

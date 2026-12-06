@@ -473,7 +473,10 @@ function CommentAuthor({
   ) : (
     <>
       {name}
-      <UserTitle title={userTitle({ title: comment.authorTitle })} />
+      <UserTitle
+        title={userTitle({ title: comment.authorTitle })}
+        rarity={comment.authorTitleRarity}
+      />
     </>
   );
   return authorId ? (

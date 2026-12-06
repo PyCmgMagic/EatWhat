@@ -25,3 +25,169 @@
   letter-spacing: 0;
   white-space: nowrap;
 }
+
+/* 称号稀有度「饭票」：两侧打孔的小票，左侧稀有度、虚线分隔、右侧称号名。
+   稀有度文字来自 data-rarity-label，徽章的文本内容仍然只是称号名。
+   深色值在 theme/theme.css 的 --night-ticket-*；传说两种主题都保持原色。 */
+.user-title-badge[data-rarity],
+.title-row {
+  --ticket-common-bg: var(--night-ticket-common-bg, #ece3da);
+  --ticket-common-ink: var(--night-ticket-common-ink, #9a8c82);
+  --ticket-common-text: var(--night-ticket-common-text, #5d514a);
+  --ticket-common-edge: var(--night-ticket-common-edge, rgb(120 95 75 / 18%));
+  --ticket-rare-bg: var(--night-ticket-rare-bg, #d9e8fc);
+  --ticket-rare-ink: var(--night-ticket-rare-ink, #2f6fd8);
+  --ticket-rare-text: var(--night-ticket-rare-text, #22549a);
+  --ticket-rare-edge: var(--night-ticket-rare-edge, rgb(47 111 216 / 22%));
+  --ticket-epic-bg: var(--night-ticket-epic-bg, #e9dcfc);
+  --ticket-epic-ink: var(--night-ticket-epic-ink, #7240d8);
+  --ticket-epic-text: var(--night-ticket-epic-text, #552aa6);
+  --ticket-epic-edge: var(--night-ticket-epic-edge, rgb(114 64 216 / 22%));
+  --ticket-legendary-fill: var(
+    --night-ticket-legendary-fill,
+    linear-gradient(135deg, #ffc35a, #ff8a3d 55%, #f2553c)
+  );
+  --ticket-legendary-on: var(--night-ticket-legendary-on, #fff);
+  --ticket-legendary-name: var(--night-ticket-legendary-name, #e0622c);
+}
+.user-title-badge[data-rarity] {
+  --ticket-hole: 3.5px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 9px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--ticket-bg);
+  box-shadow: inset 0 0 0 1px var(--ticket-edge);
+  color: var(--ticket-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  -webkit-mask:
+    radial-gradient(circle var(--ticket-hole) at 0 50%, #0000 97%, #000)
+      left / 51% 100% no-repeat,
+    radial-gradient(circle var(--ticket-hole) at 100% 50%, #0000 97%, #000)
+      right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--ticket-hole) at 0 50%, #0000 97%, #000)
+      left / 51% 100% no-repeat,
+    radial-gradient(circle var(--ticket-hole) at 100% 50%, #0000 97%, #000)
+      right / 51% 100% no-repeat;
+}
+.user-title-badge[data-rarity]::before {
+  content: attr(data-rarity-label);
+  margin-right: 6px;
+  padding-right: 6px;
+  border-right: 1px dashed var(--ticket-ink);
+  color: var(--ticket-ink);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 12px;
+}
+.user-title-badge.is-common {
+  --ticket-bg: var(--ticket-common-bg);
+  --ticket-ink: var(--ticket-common-ink);
+  --ticket-text: var(--ticket-common-text);
+  --ticket-edge: var(--ticket-common-edge);
+}
+.user-title-badge.is-rare {
+  --ticket-bg: var(--ticket-rare-bg);
+  --ticket-ink: var(--ticket-rare-ink);
+  --ticket-text: var(--ticket-rare-text);
+  --ticket-edge: var(--ticket-rare-edge);
+}
+.user-title-badge.is-epic {
+  --ticket-bg: var(--ticket-epic-bg);
+  --ticket-ink: var(--ticket-epic-ink);
+  --ticket-text: var(--ticket-epic-text);
+  --ticket-edge: var(--ticket-epic-edge);
+}
+.user-title-badge.is-legendary {
+  --ticket-bg: var(--ticket-legendary-fill);
+  --ticket-ink: var(--ticket-legendary-on);
+  --ticket-text: var(--ticket-legendary-on);
+  --ticket-edge: var(--night-ticket-legendary-edge, transparent);
+  text-shadow: 0 1px 1px rgb(150 50 10 / 30%);
+}
+/* 传说票面定时掠过一道光。 */
+.user-title-badge.is-legendary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(
+    --night-ticket-shine,
+    linear-gradient(
+      105deg,
+      transparent 30%,
+      rgb(255 255 255 / 55%) 50%,
+      transparent 70%
+    )
+  );
+  transform: translateX(-120%);
+  animation: user-title-shine 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes user-title-shine {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .user-title-badge.is-legendary::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* 我的称号列表：名字按稀有度上色，后面跟一张只写稀有度的小饭票。 */
+.title-rarity-tag {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: 1px;
+  height: 16px;
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 2px;
+  background: var(--ticket-common-bg);
+  color: var(--ticket-common-ink);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  -webkit-mask:
+    radial-gradient(circle 3px at 0 50%, #0000 97%, #000) left / 51% 100%
+      no-repeat,
+    radial-gradient(circle 3px at 100% 50%, #0000 97%, #000) right / 51% 100%
+      no-repeat;
+  mask:
+    radial-gradient(circle 3px at 0 50%, #0000 97%, #000) left / 51% 100%
+      no-repeat,
+    radial-gradient(circle 3px at 100% 50%, #0000 97%, #000) right / 51% 100%
+      no-repeat;
+}
+.title-row.is-rare .title-rarity-tag {
+  background: var(--ticket-rare-bg);
+  color: var(--ticket-rare-ink);
+}
+.title-row.is-epic .title-rarity-tag {
+  background: var(--ticket-epic-bg);
+  color: var(--ticket-epic-ink);
+}
+.title-row.is-legendary .title-rarity-tag {
+  background: var(--ticket-legendary-fill);
+  color: var(--ticket-legendary-on);
+}
+.title-row.is-rare strong {
+  color: var(--ticket-rare-ink);
+}
+.title-row.is-epic strong {
+  color: var(--ticket-epic-ink);
+}
+.title-row.is-legendary strong {
+  color: var(--ticket-legendary-name);
+}

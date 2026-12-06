@@ -340,6 +340,7 @@ describe("v2 bridge", () => {
                 displayName: "小山",
                 avatar: PIC,
                 title: "美食家",
+                titleRarity: "EPIC",
               },
             },
             { id: 6, author: null },
@@ -352,6 +353,7 @@ describe("v2 bridge", () => {
         authorName: "小山",
         authorAvatar: PIC,
         authorTitle: "美食家",
+        authorTitleRarity: "EPIC",
       });
       expect(list.items[1]).toMatchObject({
         authorId: null,
