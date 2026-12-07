@@ -67,3 +67,7 @@
   max-width: 370px;
   margin-top: 10px;
 }
+.profile-growth > .user-title-badge {
+  flex: none;
+  margin-left: -5px;
+}

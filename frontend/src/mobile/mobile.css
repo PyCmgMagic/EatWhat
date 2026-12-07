@@ -1240,10 +1240,12 @@ html[data-motion-input="keyboard"] .design-fab-surface {
   font-size: 30px;
   font-weight: 700;
 }
+/* 名字和等级称号放不下时，等级称号换到下一行，名字不被挤成省略号。 */
 .mobile-profile-title-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 9px;
+  gap: 6px 9px;
   width: 66%;
   margin-top: clamp(13px, 2.6dvh, 26px);
 }

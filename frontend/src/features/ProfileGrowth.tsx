@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useApp } from "../app/state";
-import { growthPercent } from "../api/growth";
+import { growthPercent, userTitle, userTitleRarity } from "../api/growth";
+import { UserTitle } from "../components/UserTitle";
 import { DesignIcon } from "../mobile/ui";
 import "./profile-growth.css";
 
@@ -19,6 +20,10 @@ export default function ProfileGrowth({
   const percent = growthPercent(growth);
   const level = growth?.level ?? user?.level;
   const experience = growth?.totalExperience ?? user?.totalExperience;
+  // 佩戴的称号：成长数据加载后以它为准（佩戴、取消都会刷新这份缓存），之前先用登录资料里的。
+  const titleSource = growth ?? user;
+  const title = userTitle(titleSource);
+  const titleRarity = userTitleRarity(titleSource);
   const next = growth?.maxLevel
     ? "已达最高等级"
     : growth?.experienceToNextLevel != null
@@ -30,11 +35,12 @@ export default function ProfileGrowth({
     <Link
       to="/me/growth"
       className={`profile-growth${compact ? " is-compact" : ""}`}
-      aria-label={`我的成长${level != null ? `，等级 ${level}` : ""}${experience != null ? `，累计 ${experience} 经验` : ""}`}
+      aria-label={`我的成长${level != null ? `，等级 ${level}` : ""}${title ? `，称号 ${title}` : ""}${experience != null ? `，累计 ${experience} 经验` : ""}`}
     >
       <strong className="profile-growth-level">
         {level != null ? `Lv.${level}` : compact ? "等级" : "我的成长"}
       </strong>
+      <UserTitle title={title} rarity={titleRarity} />
       {!compact && (
         <span className="profile-growth-body">
           <span className="profile-growth-caption">
